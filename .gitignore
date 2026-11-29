@@ -24,7 +24,6 @@ frontend/.env.*
 
 # Local artifacts (screenshots, UI audit output, Playwright)
 frontend/ui-audit/
-mockups/shots/
 test-results/
 playwright-report/
 

@@ -1,4 +1,4 @@
-// Kindred visual system — navy ink, postbox coral and honey on a soft white aura.
+// Kindred visual system — navy ink and burgundy on plain white.
 // Bootstrap powers the reused detail/inbox/info screens; the room design lives in src/styles/kd-*.css
 // and src/styles/kd-app.scss (loaded after this file, see angular.json).
 @use "bootstrap/scss/bootstrap" with (
@@ -6,8 +6,8 @@
   $secondary: #5f6882,
   $success: #4fae8a,
   $info: #5b8fd6,
-  $warning: #f4b740,
-  $danger: #e5484d,
+  $warning: #a8456a,
+  $danger: #9b1c3a,
   $body-bg: #ffffff,
   $body-color: #1f2a44,
   $font-family-sans-serif: ("Figtree", system-ui, -apple-system, "Segoe UI", sans-serif),
@@ -22,8 +22,8 @@
   --knd-plum: #1f2a44;
   --knd-plum-muted: #5f6882;
   --knd-teal: #3f8f71;
-  --knd-orange: #e5484d;
-  --knd-orange-hover: #c93a40;
+  --knd-orange: #7a1f3d;
+  --knd-orange-hover: #651931;
 
   --knd-bg-primary: #ffffff;
   --knd-bg-secondary: #f6f7fb;
@@ -102,7 +102,7 @@
   background-color: var(--knd-orange);
   border-color: var(--knd-orange);
   color: #fff;
-  box-shadow: 0 3px 0 #b4303a;
+  box-shadow: 0 3px 0 #561228;
 
   &:hover,
   &:focus-visible {
@@ -113,7 +113,7 @@
 
   &:active {
     translate: 0 2px;
-    box-shadow: 0 1px 0 #b4303a;
+    box-shadow: 0 1px 0 #561228;
   }
 }
 
@@ -173,8 +173,8 @@
 
 .knd-badge-orange {
   @extend %knd-badge;
-  background-color: #fde7e6;
-  color: #b4303a;
+  background-color: #f8e9ee;
+  color: #561228;
 }
 
 .knd-eyebrow {

@@ -1,4 +1,4 @@
-/* Ported from mockups (kind.css). Phosphor icon selectors map to Lucide .kd-ic SVGs. */
+/* Kindred shared components (pill bar, buttons, sheets, letters). Icons are Lucide SVGs with the .kd-ic class. */
 /*
  * Single-page Kindred components. Pages override the tokens below (and base.css tokens) to theme them.
  */
@@ -173,7 +173,7 @@ body {
 }
 
 .kd-section {
-  padding: clamp(72px, 9vw, 130px) 0;
+  padding: clamp(40px, 5vw, 76px) 0;
   scroll-margin-top: 70px;
 }
 
@@ -623,9 +623,7 @@ body {
   padding: 34px 36px 26px;
   border-radius: 6px;
   background: var(--kd-paper);
-  box-shadow:
-    inset 0 0 0 1px var(--line),
-    0 30px 60px -40px color-mix(in srgb, var(--ink) 60%, transparent);
+  box-shadow: var(--card-shadow);
   rotate: -0.6deg;
   transform-origin: 50% 0;
 }
@@ -1070,7 +1068,7 @@ body {
 
 .kd-req__back {
   background: #fff;
-  box-shadow: inset 0 0 0 2px var(--tone);
+  box-shadow: var(--card-shadow);
   transform: rotateY(180deg);
 }
 

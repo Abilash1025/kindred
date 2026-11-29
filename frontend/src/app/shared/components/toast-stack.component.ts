@@ -88,8 +88,12 @@ import { ToastService } from '../../core/services/toast.service';
       border-left-color: var(--knd-teal);
     }
 
+    .knd-toast-card.tone-warning {
+      border-left-color: #a8456a;
+    }
+
     .knd-toast-card.tone-danger {
-      border-left-color: #b42318;
+      border-left-color: #9b1c3a;
     }
   `,
 })

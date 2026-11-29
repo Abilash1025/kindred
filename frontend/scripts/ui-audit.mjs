@@ -15,6 +15,7 @@ const args = process.argv.slice(2);
 const arg = (name) => args.find((a) => a.startsWith(`--${name}=`))?.split('=')[1];
 const widths = (arg('widths') ?? '360,390,768,1024,1280,1440,1920').split(',').map(Number);
 const shots = args.includes('--shots');
+const fullShots = args.includes('--full');
 
 async function firstId(path) {
   try {
@@ -45,7 +46,7 @@ const routes = arg('routes')?.split(',') ?? [
   '/about',
 ];
 
-if (shots) await mkdir(OUT_DIR, { recursive: true });
+if (shots || fullShots) await mkdir(OUT_DIR, { recursive: true });
 
 const browser = await chromium.launch();
 let problems = 0;
@@ -70,9 +71,9 @@ try {
       errors.length = 0;
       await page.goto(`${BASE_URL}${route}`, { waitUntil: 'networkidle' });
       await page.waitForTimeout(1400);
+      const shotName = `${width}-${route === '/' ? 'home' : route.slice(1).replaceAll('/', '_').slice(0, 40)}`;
       if (shots) {
-        const name = `${width}-${route === '/' ? 'home' : route.slice(1).replaceAll('/', '_').slice(0, 40)}.jpg`;
-        await page.screenshot({ path: join(OUT_DIR, name), quality: 72 });
+        await page.screenshot({ path: join(OUT_DIR, `${shotName}.jpg`), quality: 72 });
       }
       // Scroll through the page so lazy panels, reveals and the sentinel all run.
       await page.evaluate(async () => {
@@ -83,6 +84,9 @@ try {
         }
       });
       await page.waitForTimeout(400);
+      if (fullShots) {
+        await page.screenshot({ path: join(OUT_DIR, `${shotName}-full.jpg`), quality: 60, fullPage: true });
+      }
 
       const info = await page.evaluate(() => {
         const vw = document.documentElement.clientWidth;

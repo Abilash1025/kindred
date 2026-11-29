@@ -46,7 +46,7 @@ body {
 }
 
 .kd-brand__mark.wall-pin {
-  background: var(--coral);
+  background: var(--burgundy);
   color: #fff;
 }
 
@@ -66,29 +66,18 @@ body {
   transition: opacity 0.6s ease;
 }
 
-// ───────── floating notes: entrance + drift + parallax ─────────
+// ───────── floating notes: one calm entrance, notes sit in a grid ─────────
 .notes-section .k-note {
-  left: min(var(--x), calc(100% - 236px));
   opacity: 0;
-  translate: 0 36px;
+  translate: 0 28px;
   transition:
-    opacity 0.8s var(--ease) calc(var(--i, 0) * 70ms),
-    translate 1s var(--ease) calc(var(--i, 0) * 70ms);
+    opacity 0.7s var(--ease) calc(var(--i, 0) * 80ms),
+    translate 0.9s var(--ease) calc(var(--i, 0) * 80ms);
 }
 
 .notes-section .k-notes.is-in .k-note {
   opacity: 1;
-  translate: calc(var(--px, 0) * var(--depth, 0.5) * -36px) 0;
-}
-
-.notes-section .k-notes.is-drifting .k-note {
-  animation: kd-bob calc(5s + var(--depth, 0.5) * 4s) ease-in-out calc(var(--i, 0) * -0.7s) infinite alternate;
-}
-
-@keyframes kd-bob {
-  to {
-    transform: translateY(-12px);
-  }
+  translate: 0 0;
 }
 
 // ───────── mailroom bits ─────────
@@ -96,7 +85,8 @@ body {
   scroll-margin-top: 0;
 }
 
-.room-panel {
+.room-panel,
+.room-sub {
   animation: kd-panel-in 0.45s var(--ease);
 }
 
@@ -151,7 +141,7 @@ body {
 
   .kd-ic {
     font-size: 16px;
-    color: var(--coral);
+    color: var(--burgundy);
   }
 
   &:hover {
@@ -165,7 +155,7 @@ body {
     box-shadow: none;
 
     .kd-ic {
-      color: var(--honey);
+      color: var(--blush);
     }
   }
 }
@@ -368,9 +358,7 @@ body {
   border-radius: 30px;
   background: #fff;
   text-align: center;
-  box-shadow:
-    inset 0 0 0 1px var(--line),
-    var(--lift);
+  box-shadow: var(--card-shadow);
 
   .kd-chips {
     justify-content: center;
@@ -383,11 +371,11 @@ body {
   aspect-ratio: 1.55;
   border-radius: 10px;
   background:
-    linear-gradient(155deg, transparent 49.5%, #f2e6da 50%) bottom left / 51% 62% no-repeat,
-    linear-gradient(205deg, transparent 49.5%, #f6ebdf 50%) bottom right / 51% 62% no-repeat,
-    #fffaf4;
+    linear-gradient(155deg, transparent 49.5%, #eee6ea 50%) bottom left / 51% 62% no-repeat,
+    linear-gradient(205deg, transparent 49.5%, #f4eef1 50%) bottom right / 51% 62% no-repeat,
+    #fdfbfc;
   box-shadow:
-    inset 0 0 0 1px #eadfd3,
+    inset 0 0 0 1px #e8dde2,
     0 26px 40px -28px var(--navy);
   animation: kd-float 6s ease-in-out infinite alternate;
 
@@ -406,7 +394,7 @@ body {
   position: absolute;
   inset: 0 0 auto;
   height: 58%;
-  background: linear-gradient(180deg, #f3e4d5, #ead8c6);
+  background: linear-gradient(180deg, #f1e7eb, #e7d9df);
   clip-path: polygon(0 0, 100% 0, 50% 100%);
 }
 
@@ -419,11 +407,11 @@ body {
   width: 52px;
   height: 52px;
   border-radius: 50%;
-  background: var(--coral);
-  color: #ffd9dc;
+  background: var(--burgundy);
+  color: #f8dce4;
   font-size: 26px;
   translate: -50% -50%;
-  box-shadow: 0 6px 14px -6px #b4303a;
+  box-shadow: 0 6px 14px -6px #561228;
 }
 
 @keyframes kd-float {
@@ -479,28 +467,16 @@ body {
   gap: 10px;
   min-height: 230px;
   padding: 26px 24px 20px;
+  border-radius: 20px;
   background: #fff;
-  box-shadow:
-    inset 0 0 0 1px var(--line),
-    0 26px 40px -34px var(--navy);
+  box-shadow: var(--card-shadow);
   transition:
     translate 0.4s var(--ease),
     box-shadow 0.4s;
 
-  &::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border: 6px solid transparent;
-    border-image: var(--kd-edge) 12;
-    pointer-events: none;
-  }
-
   &:hover {
     translate: 0 -4px;
-    box-shadow:
-      inset 0 0 0 1px var(--line),
-      0 34px 50px -34px var(--navy);
+    box-shadow: var(--card-shadow-hover);
   }
 
   .wall-card__foot {
@@ -526,7 +502,7 @@ body {
 
   .kd-ic {
     font-size: 16px;
-    color: var(--coral);
+    color: var(--burgundy);
   }
 }
 
@@ -606,7 +582,7 @@ body {
   color: var(--ink-soft);
 
   .kd-ic {
-    color: var(--coral);
+    color: var(--burgundy);
   }
 }
 
@@ -657,9 +633,9 @@ body {
   width: 16px;
   height: 16px;
   border-radius: 50% 50% 50% 0;
-  background: var(--coral);
+  background: var(--burgundy);
   rotate: -45deg;
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--coral) 25%, transparent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--burgundy) 25%, transparent);
   animation: kd-ping 2.6s ease-out infinite;
 }
 
@@ -671,7 +647,7 @@ body {
 .globe__pin--2 {
   top: 46%;
   left: 66%;
-  background: var(--honey);
+  background: var(--blush);
   animation-delay: 0.8s;
 }
 
@@ -754,7 +730,7 @@ body {
   }
 
   .wall-card__go {
-    color: var(--coral);
+    color: var(--burgundy);
   }
 }
 
@@ -849,7 +825,7 @@ body {
   }
 
   :where(a:not([class])) {
-    color: var(--coral);
+    color: var(--burgundy);
     text-decoration: underline;
     text-underline-offset: 3px;
   }
@@ -998,15 +974,6 @@ app-push-prompt-banner > aside {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .notes-section .k-note {
-    left: auto;
-    translate: 0 24px;
-  }
-
-  .notes-section .k-notes.is-in .k-note {
-    translate: 0 0;
-  }
-
   .env-card {
     max-width: 520px;
     width: 100%;
@@ -1026,11 +993,6 @@ app-push-prompt-banner > aside {
 @media (max-width: 760px) {
   html {
     scroll-padding-top: 84px;
-  }
-
-  // words dropping in from above must not slide behind the hero buttons
-  .hero__pile .k-pile {
-    clip-path: inset(0 -20px 0 -20px);
   }
 
   .kd-pill {
@@ -1111,11 +1073,6 @@ app-push-prompt-banner > aside {
   .hero__actions .kd-btn {
     flex: 1 1 100%;
   }
-
-  .room-seg__btn {
-    gap: 6px;
-    font-size: 13.5px;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1134,7 +1091,8 @@ app-push-prompt-banner > aside {
   .globe__meridians,
   .globe__pin,
   .globe__plane,
-  .room-panel {
+  .room-panel,
+  .room-sub {
     animation: none;
   }
 }

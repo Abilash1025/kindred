@@ -11,7 +11,6 @@ import {
 } from '@angular/core';
 import {
   LucideEarth,
-  LucideHandGrab,
   LucideHeart,
   LucideMail,
   LucidePlus,
@@ -23,7 +22,7 @@ import Matter from 'matter-js';
 const { Engine, Bodies, Body, Composite, Mouse, MouseConstraint, Query, Events } = Matter;
 
 const ROUND_ICONS: readonly LucideIcon[] = [LucideHeart, LucideSun, LucideMail, LucideEarth, LucideMail];
-const MAX_BODIES = 34;
+const MAX_BODIES = 52;
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 interface PileItem {
@@ -37,7 +36,7 @@ interface PileItem {
 @Component({
   selector: 'kd-gravity-pile',
   standalone: true,
-  imports: [LucidePlus, LucideHandGrab],
+  imports: [LucidePlus],
   template: `
     <div class="k-pile" #field>
       <div class="k-pile__bodies" #layer aria-hidden="true"></div>
@@ -46,9 +45,6 @@ interface PileItem {
           <svg lucidePlus class="kd-ic" [size]="18"></svg> Drop a kind word
         </button>
       </div>
-      <p class="k-pile__hint">
-        <svg lucideHandGrab class="kd-ic" [size]="15"></svg> {{ canHover ? 'Grab and throw them' : 'Tap a word to flick it' }}
-      </p>
     </div>
   `,
 })
@@ -116,7 +112,9 @@ export class GravityPileComponent implements AfterViewInit, OnDestroy {
     this.started = true;
     this.engine = Engine.create({ gravity: { x: 0, y: 1.1, scale: 0.001 } });
     this.buildWalls();
-    const count = this.isSmall ? Math.round(this.total() * 0.6) : this.total();
+    // `total` suits a ~600px field; wider fields (the pile runs to the screen edge) get more words.
+    const widthFactor = Math.min(Math.max(this.field().nativeElement.clientWidth / 600, 0.6), 1.6);
+    const count = Math.min(Math.round(this.total() * widthFactor), MAX_BODIES - 6);
 
     if (this.reducedMotion) {
       for (let i = 0; i < count; i++) this.spawn(i, -100 - i * 90);
@@ -124,7 +122,7 @@ export class GravityPileComponent implements AfterViewInit, OnDestroy {
       this.render();
     } else {
       for (let i = 0; i < count; i++) {
-        this.timers.push(setTimeout(() => this.spawn(i, -100), 300 + i * 140));
+        this.timers.push(setTimeout(() => this.spawn(i, -100), 300 + i * 110));
       }
     }
     this.dropIndex = count;
@@ -166,10 +164,12 @@ export class GravityPileComponent implements AfterViewInit, OnDestroy {
     let body: Matter.Body;
 
     if (index % 5 === 4) {
-      const size = Math.round(80 * scale);
-      node.className = `k-body k-body--round k-tone--${tone}`;
+      // Envelopes are every fifth body, so they need their own colour cycle or they would all share one tone.
+      const envelopeTone = (Math.floor(index / 5) % 5) + 1;
+      const size = Math.round(66 * scale);
+      node.className = `k-body k-body--round k-tone--${envelopeTone}`;
       node.style.width = node.style.height = `${size}px`;
-      node.append(iconSvg(this.document, ROUND_ICONS[index % ROUND_ICONS.length], Math.round(34 * scale)));
+      node.append(iconSvg(this.document, ROUND_ICONS[index % ROUND_ICONS.length], Math.round(28 * scale)));
       layer.append(node);
       body = Bodies.circle(rand(w * 0.15, w * 0.85), y, size / 2, { restitution: 0.55, friction: 0.3 });
     } else {
@@ -177,8 +177,8 @@ export class GravityPileComponent implements AfterViewInit, OnDestroy {
       const serif = index % 3 === 2;
       node.className = `k-body k-body--pill k-tone--${tone}${serif ? ' k-body--serif' : ''}${index % 7 === 6 ? ' k-body--ink' : ''}`;
       node.textContent = words[index % words.length] ?? '';
-      node.style.height = `${Math.round(60 * scale)}px`;
-      node.style.fontSize = `${Math.round((serif ? 28 : 22) * scale)}px`;
+      node.style.height = `${Math.round(42 * scale)}px`;
+      node.style.fontSize = `${Math.round((serif ? 19 : 15) * scale)}px`;
       layer.append(node);
       const bh = node.offsetHeight;
       body = Bodies.rectangle(rand(w * 0.15, w * 0.85), y, node.offsetWidth, bh, {

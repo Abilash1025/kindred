@@ -1,8 +1,7 @@
-/* Ported from mockups (base.css). Phosphor icon selectors map to Lucide .kd-ic SVGs. */
+/* Kindred base: structure and component styles. Icons are Lucide SVGs with the .kd-ic class. */
 
 /*
- * Structure + component styles for the full-product mockups.
- * Each mockup overrides the tokens below and adds its own nav and signature flourishes.
+ * Tokens below are defaults; kd-wall.css overrides them with the navy + burgundy palette.
  */
 :root {
   --bg: #ffffff;
@@ -39,14 +38,14 @@
   --maxw: 1240px;
   --nav-h: 84px;
   --dock-h: 0px;
-  --env-back: #f2e6da;
-  --env-front-a: #fffaf4;
-  --env-front-b: #f6ebdf;
-  --env-flap-a: #f3e4d5;
-  --env-flap-b: #ead8c6;
+  --env-back: #eee6ea;
+  --env-front-a: #fdfbfc;
+  --env-front-b: #f4eef1;
+  --env-flap-a: #f1e7eb;
+  --env-flap-b: #e7d9df;
   --env-line: #f0e8f0;
   --seal: #c7303f;
-  --seal-ink: #ffd9dc;
+  --seal-ink: #f8dce4;
   --paper-line: #e6edf7;
   --wave-1: #ff7e6b;
   --wave-2: #bba7ff;

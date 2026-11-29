@@ -48,6 +48,7 @@ import { SheetComponent } from '../../shared/components/sheet.component';
 import { RelativeTimePipe } from '../../shared/pipes/relative-time.pipe';
 
 const QUESTION_PAGE_SIZE = 9;
+const AUTO_LOAD_PAGES = 2;
 const TILTS = [-1.4, 1, -0.6, 1.6, -1.1, 0.7];
 
 @Component({
@@ -266,6 +267,8 @@ export class WallFeedComponent implements OnInit, AfterViewInit {
 
   private readonly sentinel = viewChild<ElementRef<HTMLElement>>('sentinel');
   private io: IntersectionObserver | null = null;
+  /** Pages fetched by scrolling alone; past this the visitor taps "Show more" so the footer stays reachable. */
+  private autoLoads = 0;
 
   ngOnInit(): void {
     this.room.pinned$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((item) => {
@@ -278,7 +281,8 @@ export class WallFeedComponent implements OnInit, AfterViewInit {
     this.zone.runOutsideAngular(() => {
       this.io = new IntersectionObserver(
         ([entry]) => {
-          if (entry.isIntersecting && this.hasMore() && !this.loadingMore()) {
+          if (entry.isIntersecting && this.hasMore() && !this.loadingMore() && this.autoLoads < AUTO_LOAD_PAGES) {
+            this.autoLoads++;
             this.zone.run(() => void this.loadMore());
           }
         },
@@ -292,6 +296,7 @@ export class WallFeedComponent implements OnInit, AfterViewInit {
   async reload(): Promise<void> {
     this.loading.set(true);
     this.error.set(null);
+    this.autoLoads = 0;
     try {
       await this.meta.load();
       const [letters, questions, summary] = await Promise.all([

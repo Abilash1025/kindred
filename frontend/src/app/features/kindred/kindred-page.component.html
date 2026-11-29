@@ -1,5 +1,3 @@
-<div class="kd-aura" aria-hidden="true"><span></span><span></span><span></span></div>
-
 <main id="top">
   <!-- hero · gravity pile -->
   <section class="hero kd-wrap" #hero>
@@ -22,7 +20,7 @@
       </div>
     </div>
     <div class="hero__pile">
-      <kd-gravity-pile [words]="pileWords" [total]="17" />
+      <kd-gravity-pile [words]="pileWords" [total]="34" />
     </div>
   </section>
 
@@ -54,113 +52,146 @@
         <p class="kd-lede">Read, write, ask and give — all in this one room. Nothing to sign up for.</p>
       </div>
 
-      <div class="room__tabs" role="tablist" aria-label="Mailroom" #tabStrip>
-        @for (tab of tabs; track tab.id; let i = $index) {
-          <button
-            type="button"
-            class="room-tab"
-            role="tab"
-            [id]="'tab-' + tab.id"
-            [attr.aria-controls]="'panel-' + tab.id"
-            [attr.aria-selected]="room.tab() === tab.id"
-            [tabIndex]="room.tab() === tab.id ? 0 : -1"
-            (click)="selectTab(tab.id)"
-            (keydown)="onTabKeydown($event, i)"
-          >
-            <span class="room-tab__icon"><svg [lucideIcon]="tab.icon" class="kd-ic" [size]="22"></svg></span>
-            <span class="room-tab__text"><b>{{ tab.label }}</b><small>{{ tab.hint }}</small></span>
-            @if (tab.id === 'mailbox' && unread() > 0) {
-              <em class="kd-badge" [attr.aria-label]="unread() + ' unread'">{{ unread() > 99 ? '99+' : unread() }}</em>
-            }
+      <div class="room-layout">
+        <nav class="rail" aria-label="Mailroom">
+          @for (group of railGroups; track group.label) {
+            <p class="rail__group" [id]="'rail-' + group.label">{{ group.label }}</p>
+            <ul class="rail__list" [attr.aria-labelledby]="'rail-' + group.label">
+              @for (item of group.items; track item.id) {
+                <li>
+                  <button
+                    type="button"
+                    class="rail__item"
+                    [attr.aria-current]="hereId() === item.id ? 'true' : null"
+                    (click)="go(item)"
+                  >
+                    <span class="rail__icon"><svg [lucideIcon]="item.icon" class="kd-ic" [size]="20"></svg></span>
+                    <span class="rail__text"><b>{{ item.label }}</b><small>{{ item.hint }}</small></span>
+                    @if (count(item.id) > 0) {
+                      <em
+                        class="rail__count"
+                        [class.is-alert]="item.id === 'mailbox'"
+                        [attr.aria-label]="count(item.id) + (item.id === 'mailbox' ? ' unread' : ' waiting')"
+                        >{{ count(item.id) > 99 ? '99+' : count(item.id) }}</em
+                      >
+                    }
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+          <a class="rail__key" routerLink="/session-recovery">
+            <svg lucideKeyRound class="kd-ic" [size]="18"></svg> Save my recovery key
+          </a>
+        </nav>
+
+        <div class="rail-bar" #mobileBar>
+          <button type="button" class="rail-bar__here" aria-haspopup="dialog" (click)="pickerOpen.set(true)">
+            <span class="rail-bar__icon"><svg [lucideIcon]="here().icon" class="kd-ic" [size]="20"></svg></span>
+            <span class="rail-bar__label"><small>You are here</small><b>{{ here().label }}</b></span>
+            <svg lucideChevronDown class="kd-ic rail-bar__caret" [size]="20"></svg>
           </button>
-        }
-      </div>
+          @for (item of quickItems; track item.id) {
+            <button
+              type="button"
+              class="rail-bar__quick"
+              [attr.aria-label]="item.label"
+              [attr.aria-current]="hereId() === item.id ? 'true' : null"
+              (click)="go(item)"
+            >
+              <svg [lucideIcon]="item.icon" class="kd-ic" [size]="21"></svg>
+              @if (item.id === 'mailbox' && unread() > 0) {
+                <em class="kd-badge" [attr.aria-label]="unread() + ' unread'">{{ unread() > 99 ? '99+' : unread() }}</em>
+              }
+            </button>
+          }
+        </div>
 
-      <!-- wall -->
-      <div class="room-panel" role="tabpanel" id="panel-wall" aria-labelledby="tab-wall" [hidden]="room.tab() !== 'wall'">
-        @if (visitedTabs().has('wall')) {
-          <kd-wall-feed />
-        }
-      </div>
+        <div class="room-stage">
+          <!-- wall -->
+          <div class="room-panel" role="region" id="panel-wall" aria-label="Wall" [hidden]="room.tab() !== 'wall'">
+            @if (visitedTabs().has('wall')) {
+              <kd-wall-feed />
+            }
+          </div>
 
-      <!-- letters & kindness -->
-      <div class="room-panel" role="tabpanel" id="panel-letters" aria-labelledby="tab-letters" [hidden]="room.tab() !== 'letters'">
-        @if (visitedTabs().has('letters')) {
-          <div class="room-seg" role="group" aria-label="Letters and kindness">
-            @for (sub of subs; track sub.id) {
-              <button type="button" class="room-seg__btn" [attr.aria-pressed]="room.sub() === sub.id" (click)="selectSub(sub.id)">
-                <svg [lucideIcon]="sub.icon" class="kd-ic" [size]="20"></svg> {{ sub.label }}
-              </button>
+          <!-- letters & kindness -->
+          <div class="room-panel" role="region" id="panel-letters" [attr.aria-label]="here().label" [hidden]="room.tab() !== 'letters'">
+            @if (visitedTabs().has('letters')) {
+              <div class="room-sub" [hidden]="room.sub() !== 'read'">
+                @if (visitedSubs().has('read')) {
+                  <kd-letters-read />
+                }
+              </div>
+              <div class="room-sub" [hidden]="room.sub() !== 'write'">
+                @if (visitedSubs().has('write')) {
+                  <kd-letter-composer />
+                }
+              </div>
+              <div class="room-sub" [hidden]="room.sub() !== 'ask'">
+                @if (visitedSubs().has('ask')) {
+                  <kd-kindness-ask />
+                }
+              </div>
+              <div class="room-sub" [hidden]="room.sub() !== 'give'">
+                @if (visitedSubs().has('give')) {
+                  <kd-kindness-give />
+                }
+              </div>
             }
           </div>
-          <div [hidden]="room.sub() !== 'read'">
-            @if (visitedSubs().has('read')) {
-              <kd-letters-read />
-            }
-          </div>
-          <div [hidden]="room.sub() !== 'write'">
-            @if (visitedSubs().has('write')) {
-              <kd-letter-composer />
-            }
-          </div>
-          <div [hidden]="room.sub() !== 'ask'">
-            @if (visitedSubs().has('ask')) {
-              <kd-kindness-ask />
-            }
-          </div>
-          <div [hidden]="room.sub() !== 'give'">
-            @if (visitedSubs().has('give')) {
-              <kd-kindness-give />
-            }
-          </div>
-        }
-      </div>
 
-      <!-- world -->
-      <div class="room-panel" role="tabpanel" id="panel-world" aria-labelledby="tab-world" [hidden]="room.tab() !== 'world'">
-        @if (visitedTabs().has('world')) {
-          <kd-world-panel [focusAsk]="room.focusAsk()" />
-        }
-      </div>
+          <!-- world -->
+          <div class="room-panel" role="region" id="panel-world" aria-label="Ask the world" [hidden]="room.tab() !== 'world'">
+            @if (visitedTabs().has('world')) {
+              <kd-world-panel [focusAsk]="room.focusAsk()" />
+            }
+          </div>
 
-      <!-- mailbox -->
-      <div class="room-panel" role="tabpanel" id="panel-mailbox" aria-labelledby="tab-mailbox" [hidden]="room.tab() !== 'mailbox'">
-        @if (visitedTabs().has('mailbox')) {
-          <kd-mailbox-panel />
-        }
+          <!-- mailbox -->
+          <div class="room-panel" role="region" id="panel-mailbox" aria-label="Mailbox" [hidden]="room.tab() !== 'mailbox'">
+            @if (visitedTabs().has('mailbox')) {
+              <kd-mailbox-panel />
+            }
+          </div>
+        </div>
       </div>
     </div>
   </section>
 
   <!-- promises -->
   <section class="kd-section promises" id="promises">
-    <div class="kd-wrap">
-      <div class="kd-sec-head kd-sec-head--center" kdReveal>
-        <p class="kd-eyebrow"><svg lucideShieldCheck class="kd-ic" [size]="17"></svg> Kind by design</p>
-        <h2 class="kd-h2">Safe enough to <em>be honest.</em></h2>
+    <div class="kd-wrap pledge">
+      <div class="pledge__intro" kdReveal>
+        <div class="pledge__heading">
+          <p class="kd-eyebrow"><svg lucideShieldCheck class="kd-ic" [size]="17"></svg> Kind by design</p>
+          <h2 class="kd-h2">Safe enough to <em>be honest.</em></h2>
+          <p class="kd-lede">Four promises every letter, note and question travels under — no account needed to trust them.</p>
+        </div>
+        <div class="pledge__links">
+          <a class="kd-btn kd-btn--primary" routerLink="/safety">
+            <svg lucideShieldCheck class="kd-ic" [size]="19"></svg> Safety centre
+          </a>
+          <a class="kd-btn kd-btn--ghost" routerLink="/privacy">Privacy</a>
+        </div>
       </div>
-      <div class="promises__row" kdReveal>
-        <a class="promise" routerLink="/safety">
-          <span class="promise__stamp"><svg lucideVenetianMask class="kd-ic" [size]="32"></svg></span>
-          <b>Anonymous by design</b>
-          <span>No names, emails or numbers — ever.</span>
-        </a>
-        <a class="promise" routerLink="/safety">
-          <span class="promise__stamp"><svg lucideShieldCheck class="kd-ic" [size]="32"></svg></span>
-          <b>Every word is checked</b>
-          <span>Moderated for safety before anyone sees it.</span>
-        </a>
-        <a class="promise" routerLink="/privacy">
-          <span class="promise__stamp"><svg lucideHand class="kd-ic" [size]="32"></svg></span>
-          <b>Replies need your yes</b>
-          <span>Nobody can start a conversation uninvited.</span>
-        </a>
-        <a class="promise" routerLink="/about">
-          <span class="promise__stamp"><svg lucideEarth class="kd-ic" [size]="32"></svg></span>
-          <b>Strangers, everywhere</b>
-          <span>Letters and questions cross borders every day.</span>
-        </a>
-      </div>
+      <ol class="pledge__grid" kdReveal>
+        @for (p of pledges; track p.title; let i = $index) {
+          <li class="pledge-card" [style.--i]="i">
+            <a class="pledge-card__link" [routerLink]="p.link">
+              <span class="pledge-card__top">
+                <span class="pledge-card__mark"><svg [lucideIcon]="p.icon" class="kd-ic" [size]="26"></svg></span>
+                <span class="pledge-card__no" aria-hidden="true">0{{ i + 1 }}</span>
+              </span>
+              <b class="pledge-card__title">{{ p.title }}</b>
+              <span class="pledge-card__text">{{ p.text }}</span>
+              <span class="pledge-card__go">
+                {{ p.cta }} <svg lucideArrowRight class="kd-ic" [size]="17"></svg>
+              </span>
+            </a>
+          </li>
+        }
+      </ol>
     </div>
   </section>
 </main>
@@ -178,6 +209,32 @@
 </button>
 
 <kd-compose-sheet />
+
+<kd-sheet [open]="pickerOpen()" label="Go to" (closed)="pickerOpen.set(false)">
+  <nav class="rail-pick" aria-label="Mailroom">
+    @for (group of railGroups; track group.label) {
+      <p class="rail__group">{{ group.label }}</p>
+      <ul class="rail__list">
+        @for (item of group.items; track item.id) {
+          <li>
+            <button
+              type="button"
+              class="rail__item"
+              [attr.aria-current]="hereId() === item.id ? 'true' : null"
+              (click)="go(item)"
+            >
+              <span class="rail__icon"><svg [lucideIcon]="item.icon" class="kd-ic" [size]="21"></svg></span>
+              <span class="rail__text"><b>{{ item.label }}</b><small>{{ item.hint }}</small></span>
+              @if (count(item.id) > 0) {
+                <em class="rail__count" [class.is-alert]="item.id === 'mailbox'">{{ count(item.id) > 99 ? '99+' : count(item.id) }}</em>
+              }
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  </nav>
+</kd-sheet>
 
 <kd-sheet [open]="sheetOpen()" [wide]="sheetWide()" [label]="sheetLabel()" (closed)="closeSheet()">
   <div class="sheet-route">
