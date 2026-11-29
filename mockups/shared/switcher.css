@@ -1,0 +1,47 @@
+.mk-switcher {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  z-index: 9999;
+  display: flex;
+  gap: 4px;
+  padding: 5px;
+  border-radius: 999px;
+  background: rgba(20, 16, 24, 0.86);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 10px 30px rgba(20, 16, 24, 0.18);
+  font: 500 12px/1 system-ui, -apple-system, 'Segoe UI', sans-serif;
+  max-width: calc(100vw - 24px);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.mk-switcher::-webkit-scrollbar {
+  display: none;
+}
+
+.mk-switcher a {
+  flex-shrink: 0;
+  color: rgba(255, 255, 255, 0.72);
+  text-decoration: none;
+  padding: 9px 13px;
+  border-radius: 999px;
+  transition: background 0.25s ease, color 0.25s ease;
+}
+
+.mk-switcher a:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.mk-switcher a[aria-current='page'] {
+  color: #141018;
+  background: #fff;
+}
+
+.mk-switcher__home {
+  border-right: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px 0 0 999px !important;
+}

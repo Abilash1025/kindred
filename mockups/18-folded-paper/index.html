@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kindred — Folded Paper (Final 18)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:ital,wght@0,400..700;1,400..600&family=Caveat:wght@500;600&family=IBM+Plex+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div class="aura" aria-hidden="true">
+      <span class="aura__blob aura__blob--1"></span>
+      <span class="aura__blob aura__blob--2"></span>
+      <span class="aura__blob aura__blob--3"></span>
+    </div>
+
+    <header class="pill-nav">
+      <a class="brand" href="#/" aria-label="Kindred home">
+        <span class="brand__crane" aria-hidden="true"><i class="ph-duotone ph-paper-plane-right"></i></span>
+        <span class="brand__name">Kindred</span>
+      </a>
+      <nav class="tabs" aria-label="Main">
+        <a class="tab" href="#/" data-tab="home"><i class="ph-duotone ph-house-line"></i><span>Home</span></a>
+        <a class="tab" href="#/letters" data-tab="letters"><i class="ph-duotone ph-envelope-simple"></i><span>Letters</span></a>
+        <a class="tab" href="#/kindness" data-tab="kindness"><i class="ph-duotone ph-hand-heart"></i><span>Kindness</span></a>
+        <a class="tab" href="#/perspectives" data-tab="perspectives"><i class="ph-duotone ph-globe-stand"></i><span>Perspectives</span></a>
+        <a class="tab" href="#/inbox" data-tab="inbox"><i class="ph-duotone ph-tray"></i><span>Inbox</span><b class="tab__dot">3</b></a>
+        <a class="tab" href="#/saved" data-tab="saved"><i class="ph-duotone ph-bookmark-simple"></i><span>Saved</span></a>
+        <a class="tab tab--more" href="#/safety" data-tab="more"><i class="ph-duotone ph-shield-check"></i><span>Trust</span></a>
+      </nav>
+      <a class="pill-nav__cta" href="#/letters/write"><i class="ph-duotone ph-pen-nib"></i><span>Write</span></a>
+    </header>
+
+    <div class="subbar">
+      <p class="subbar__label"><i class="ph-duotone ph-folder-open"></i> <span data-route-label>Home</span></p>
+      <nav class="subtabs" data-subtabs aria-label="Section"></nav>
+    </div>
+
+    <main class="k-app" data-app></main>
+
+    <footer class="foot">
+      <div class="foot__row">
+        <p class="foot__brand">Kindred <span>— every letter folded by hand, opened by a stranger.</span></p>
+        <nav class="foot__links" aria-label="Footer">
+          <a href="#/about">About</a>
+          <a href="#/safety">Safety centre</a>
+          <a href="#/privacy">Privacy</a>
+          <a href="#/session-recovery">Session recovery</a>
+        </nav>
+      </div>
+    </footer>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

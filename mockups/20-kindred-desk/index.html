@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kindred — Kindred Desk (Final 20)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=Instrument+Sans:wght@400..700&family=Caveat:wght@500;600&family=DM+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div class="kd-aura" aria-hidden="true"><span></span><span></span><span></span></div>
+
+    <header class="kd-pill" data-spy>
+      <a class="kd-brand" href="#top" aria-label="Kindred, back to top">
+        <span class="kd-brand__mark" aria-hidden="true"><i class="ph-duotone ph-paper-plane-tilt"></i></span>
+        <span class="kd-brand__name">kindred</span>
+      </a>
+      <nav class="kd-pill__links" aria-label="Sections">
+        <a class="kd-pill__link" href="#read"><i class="ph-duotone ph-envelope-open"></i><span>Read</span></a>
+        <a class="kd-pill__link" href="#write"><i class="ph-duotone ph-pen-nib"></i><span>Write</span></a>
+        <a class="kd-pill__link" href="#kindness"><i class="ph-duotone ph-hand-heart"></i><span>Kindness</span></a>
+        <a class="kd-pill__link" href="#world"><i class="ph-duotone ph-globe-hemisphere-west"></i><span>World</span></a>
+        <a class="kd-pill__link" href="#mailbox"><i class="ph-duotone ph-tray"></i><span>Mailbox</span><b class="kd-badge" data-mail-count>4</b></a>
+      </nav>
+      <a class="kd-pill__cta" href="#write"><i class="ph-duotone ph-pen-nib"></i><span>Write a letter</span></a>
+    </header>
+
+    <main id="top">
+      <!-- hero -->
+      <section class="desk-hero kd-wrap">
+        <div class="desk-hero__copy">
+          <p class="desk-hero__kicker"><i class="ph-duotone ph-mask-happy"></i> Anonymous letters &amp; kindness between strangers</p>
+          <h1 class="desk-hero__brand">kindred</h1>
+          <p class="desk-hero__title">Open a letter a stranger wrote for <em>whoever needed it</em> — then leave one of your own.</p>
+          <div class="desk-hero__actions">
+            <a class="kd-btn kd-btn--primary" href="#read" data-magnetic><i class="ph-duotone ph-envelope-open"></i> Open a letter</a>
+            <a class="kd-btn kd-btn--ghost" href="#write"><i class="ph-duotone ph-pen-nib"></i> Write one</a>
+          </div>
+        </div>
+        <div class="desk-hero__visual">
+          <div data-kind="envelope" data-letter="lisbon-tram"></div>
+          <p class="desk-hero__caption"><i class="ph-duotone ph-hand-pointing"></i> Tap the envelope to open it again</p>
+        </div>
+      </section>
+
+      <!-- read -->
+      <section class="kd-section desk-read" id="read">
+        <div class="kd-wrap desk-split">
+          <div class="kd-sec-head" data-rise>
+            <p class="kd-eyebrow"><i class="ph-duotone ph-envelope-open"></i> Today’s mail</p>
+            <h2 class="kd-h2">A letter is <em>waiting</em> for you.</h2>
+            <p class="kd-lede">Flip through the pile like letters on a doormat. Open the one that calls to you, keep the ones you’ll want again, pass the rest to someone else.</p>
+            <ul class="desk-ticks">
+              <li><i class="ph-duotone ph-check-circle"></i> Every letter is read by a moderator first</li>
+              <li><i class="ph-duotone ph-check-circle"></i> React with a sticker — no comments, no counts</li>
+              <li><i class="ph-duotone ph-check-circle"></i> Write back only if the writer said yes</li>
+            </ul>
+          </div>
+          <div data-kind="deck" data-rise></div>
+        </div>
+      </section>
+
+      <!-- write -->
+      <section class="kd-section desk-write" id="write">
+        <div class="kd-wrap">
+          <div class="kd-sec-head kd-sec-head--center" data-rise>
+            <p class="kd-eyebrow"><i class="ph-duotone ph-pen-nib"></i> Your turn</p>
+            <h2 class="kd-h2">Write to <em>someone you’ll never meet.</em></h2>
+            <p class="kd-lede">Just start writing on the paper. Pick a stamp, choose how it travels, and fold it away. No account, no name, no fuss.</p>
+          </div>
+          <div data-kind="composer" data-rise></div>
+        </div>
+      </section>
+
+      <!-- kindness -->
+      <section class="kd-section desk-kind" id="kindness">
+        <div class="kd-wrap">
+          <div data-kind="notes">
+            <p class="kd-eyebrow"><i class="ph-duotone ph-hand-heart"></i> Kindness</p>
+            <h2 class="kd-h2">Words that found <em>exactly</em> the right person.</h2>
+            <p class="kd-lede">Ask for a little encouragement, or leave some for whoever needs it next. One tap either way.</p>
+            <div class="desk-seg" role="tablist" aria-label="Kindness">
+              <button type="button" role="tab" class="desk-seg__btn" aria-selected="true" data-kpanel="ask"><i class="ph-duotone ph-hand-heart"></i> I could use some</button>
+              <button type="button" role="tab" class="desk-seg__btn" aria-selected="false" data-kpanel="give"><i class="ph-duotone ph-gift"></i> I want to give some</button>
+            </div>
+          </div>
+          <div class="desk-kind__panel" data-kpanel-view="ask">
+            <p class="desk-kind__q">What kind of kindness would help today?</p>
+            <div data-kind="mood"></div>
+          </div>
+          <div class="desk-kind__panel" data-kpanel-view="give" hidden>
+            <p class="desk-kind__q">Three strangers asked for a little warmth. Flip one over.</p>
+            <div data-kind="give"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- world -->
+      <section class="kd-section desk-world" id="world">
+        <div class="kd-wrap">
+          <div class="desk-split desk-split--world">
+            <div data-kind="globe" data-rise></div>
+            <div class="kd-sec-head" data-rise>
+              <p class="kd-eyebrow"><i class="ph-duotone ph-globe-hemisphere-west"></i> Perspectives</p>
+              <h2 class="kd-h2">Ask the world. <em>Hear back</em> in postcards.</h2>
+              <p class="kd-lede">One honest question, answered from kitchens, trams and night shifts in other countries. Type it in a single line — we’ll guess the topic for you.</p>
+            </div>
+          </div>
+          <div data-kind="world" data-rise></div>
+        </div>
+      </section>
+
+      <!-- mailbox -->
+      <section class="kd-section desk-mail" id="mailbox">
+        <div class="kd-wrap">
+          <div class="desk-split desk-split--mail">
+            <div class="kd-sec-head" data-rise>
+              <p class="kd-eyebrow"><i class="ph-duotone ph-tray"></i> Your mailbox</p>
+              <h2 class="kd-h2">Everything that <em>found you.</em></h2>
+              <p class="kd-lede">Letters, replies and kindness land here. It lives on this device — no inbox to log into, nothing to manage.</p>
+              <button type="button" class="kd-link" data-trust="recovery"><i class="ph-duotone ph-key"></i> Using another device? Get your recovery key</button>
+            </div>
+            <div data-kind="mailbox" data-rise></div>
+          </div>
+          <div class="desk-saved">
+            <p class="kd-eyebrow"><i class="ph-duotone ph-push-pin"></i> Pinned to the line</p>
+            <div data-kind="saved"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="desk-foot">
+      <div class="kd-wrap desk-foot__row">
+        <div>
+          <p class="desk-foot__brand">kindred</p>
+          <p class="desk-foot__line">Letters for anyone, anywhere.</p>
+        </div>
+        <ul class="desk-foot__promises">
+          <li><i class="ph-duotone ph-mask-happy"></i> Anonymous by design</li>
+          <li><i class="ph-duotone ph-shield-check"></i> Every word checked</li>
+          <li><i class="ph-duotone ph-hand-palm"></i> Replies need consent</li>
+        </ul>
+        <nav class="desk-foot__links" aria-label="Trust and information">
+          <a href="#safety" data-trust="safety">Safety centre</a>
+          <a href="#privacy" data-trust="privacy">Privacy</a>
+          <a href="#about" data-trust="about">About</a>
+          <a href="#recovery" data-trust="recovery">Recovery key</a>
+        </nav>
+      </div>
+    </footer>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

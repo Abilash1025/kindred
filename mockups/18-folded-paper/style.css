@@ -1,0 +1,600 @@
+/* 18 · Folded Paper — sky blue, ink navy, tangerine and mint stationery on a soft white aura, floating pill navigation. */
+:root {
+  --navy: #1f2a44;
+  --sky: #4f8fd8;
+  --tangerine: #f2763b;
+  --mint: #54b78f;
+  --butter: #f7cf5a;
+  --ink: #1f2a44;
+  --ink-soft: #5d6883;
+  --line: #e4e8f0;
+  --surface: #f5f8fc;
+  --surface-2: #e9eff8;
+  --accent: var(--tangerine);
+  --accent-2: var(--sky);
+  --tone-1: #e1edfb;
+  --tone-2: #ffe6d8;
+  --tone-3: #dff3ea;
+  --tone-4: #fdf2cc;
+  --tone-5: #ece7f8;
+  --font-display: 'Young Serif', Georgia, serif;
+  --font-em: 'Caveat', cursive;
+  --font-body: 'Figtree', system-ui, sans-serif;
+  --font-hand: 'Caveat', cursive;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --display-weight: 400;
+  --display-tracking: -0.02em;
+  --em-style: normal;
+  --r-lg: 6px;
+  --r-md: 6px;
+  --r-sm: 4px;
+  --r-btn: 999px;
+  --shadow: 0 1px 0 rgba(31, 42, 68, 0.08), 0 18px 30px -22px rgba(31, 42, 68, 0.45);
+  --shadow-lg: 0 40px 70px -40px rgba(31, 42, 68, 0.5);
+  --nav-h: 150px;
+  --seal: var(--tangerine);
+  --seal-ink: #fff3ea;
+  --paper-line: #dbe7f7;
+  --env-back: #d6e5f7;
+  --env-front-a: #ffffff;
+  --env-front-b: #eef4fb;
+  --env-flap-a: #e4eef9;
+  --env-flap-b: #cfdff3;
+  --wave-1: var(--tangerine);
+  --wave-2: var(--sky);
+  --wave-3: var(--mint);
+  --plate: #f1f5fb;
+  --tape: color-mix(in srgb, var(--butter) 70%, transparent);
+}
+
+::selection {
+  background: var(--butter);
+  color: var(--navy);
+}
+
+/* ───────── soft aura ───────── */
+.aura {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.aura__blob {
+  position: absolute;
+  width: 46vmax;
+  aspect-ratio: 1;
+  border-radius: 42% 58% 61% 39% / 45% 39% 61% 55%;
+  filter: blur(70px);
+  opacity: 0.32;
+  animation: drift 26s ease-in-out infinite alternate;
+}
+
+.aura__blob--1 {
+  top: -18vmax;
+  left: -12vmax;
+  background: #ffd3df;
+}
+
+.aura__blob--2 {
+  top: 30%;
+  right: -20vmax;
+  background: #ffe1c9;
+  animation-duration: 32s;
+}
+
+.aura__blob--3 {
+  bottom: -24vmax;
+  left: 24%;
+  background: #d7f0e4;
+  animation-duration: 38s;
+}
+
+@keyframes drift {
+  to {
+    border-radius: 58% 42% 39% 61% / 55% 61% 39% 45%;
+    translate: 6vmax 4vmax;
+    rotate: 40deg;
+  }
+}
+
+/* ───────── floating pill nav ───────── */
+.pill-nav {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  width: min(1240px, calc(100% - 32px));
+  height: 68px;
+  padding: 0 10px 0 16px;
+  border-radius: 999px;
+  background: color-mix(in srgb, #fff 82%, transparent);
+  backdrop-filter: blur(18px) saturate(1.4);
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 20px 40px -24px rgba(31, 42, 68, 0.3);
+  translate: -50% 0;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand__crane {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  background: var(--sky);
+  clip-path: polygon(0 0, 100% 0, 100% 70%, 70% 100%, 0 100%);
+  color: #fff;
+  font-size: 21px;
+}
+
+.brand__name {
+  font-family: var(--font-display);
+  font-size: 27px;
+  letter-spacing: -0.02em;
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  margin: 0 auto;
+  padding: 5px;
+  border-radius: 999px;
+  background: var(--surface);
+}
+
+.tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 15px;
+  border-radius: 999px;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--ink-soft);
+  transition:
+    color 0.3s,
+    background-color 0.3s,
+    box-shadow 0.3s;
+}
+
+.tab .ph-duotone {
+  font-size: 19px;
+}
+
+.tab:hover {
+  color: var(--ink);
+}
+
+.tab.is-active {
+  color: var(--navy);
+  background: #fff;
+  box-shadow: 0 8px 18px -10px rgba(31, 42, 68, 0.45);
+}
+
+.tab.is-active .ph-duotone {
+  color: var(--tangerine);
+}
+
+.tab__dot {
+  display: grid;
+  place-items: center;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 99px;
+  background: var(--tangerine);
+  color: #fff;
+  font-size: 11px;
+}
+
+.pill-nav__cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 22px;
+  border-radius: 999px;
+  background: var(--navy);
+  color: #fff;
+  font-weight: 650;
+  box-shadow: 0 4px 0 var(--tangerine);
+}
+
+.subbar {
+  position: fixed;
+  top: 96px;
+  left: 50%;
+  z-index: 49;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: min(1240px, calc(100% - 32px));
+  padding: 0 18px;
+  translate: -50% 0;
+}
+
+.subbar__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.subbar__label .ph-duotone {
+  color: var(--tangerine);
+  font-size: 16px;
+}
+
+.subtabs {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.k-subtab {
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: color-mix(in srgb, #fff 80%, transparent);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink-soft);
+  transition:
+    background-color 0.3s,
+    color 0.3s;
+}
+
+.k-subtab:hover {
+  color: var(--ink);
+}
+
+.k-subtab.is-active {
+  background: var(--tone-4);
+  box-shadow: none;
+  color: var(--navy);
+}
+
+/* ───────── stationery details ───────── */
+.k-hero__brand {
+  font-weight: 400;
+  letter-spacing: -0.04em;
+}
+
+.k-hero__title em,
+.k-title em,
+.k-display em,
+.k-h2 em {
+  font-family: var(--font-em);
+  font-weight: 600;
+  font-size: 1.12em;
+  letter-spacing: 0;
+  color: var(--tangerine);
+}
+
+.k-hero__kicker {
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--navy);
+}
+
+.k-hero--fold .k-hero__visual {
+  padding: 40px 0;
+}
+
+.k-hero--fold .k-hero__visual::before {
+  content: '';
+  position: absolute;
+  inset: 4% 8%;
+  z-index: -1;
+  background:
+    linear-gradient(135deg, transparent 49.6%, rgba(31, 42, 68, 0.06) 50%, transparent 50.4%),
+    linear-gradient(45deg, transparent 49.6%, rgba(31, 42, 68, 0.06) 50%, transparent 50.4%),
+    var(--tone-1);
+  rotate: -4deg;
+}
+
+.k-fold {
+  rotate: 2deg;
+}
+
+.k-btn--primary {
+  background: var(--navy);
+  box-shadow: 0 4px 0 var(--tangerine);
+}
+
+.k-btn--primary:hover {
+  box-shadow: 0 2px 0 var(--tangerine);
+}
+
+.k-btn--ghost {
+  background: #fff;
+  box-shadow: inset 0 0 0 2px var(--navy);
+}
+
+.k-chip[aria-pressed='true'] {
+  background: var(--sky);
+}
+
+.k-letter-card,
+.k-question,
+.k-hang__card,
+.k-card--principle,
+.k-choice {
+  position: relative;
+}
+
+.k-letter-card::before,
+.k-question::before,
+.k-hang__card::before,
+.k-note::before,
+.k-card--principle::before,
+.k-choice::before {
+  content: '';
+  position: absolute;
+  top: -11px;
+  left: 50%;
+  width: 92px;
+  height: 24px;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 6px, rgba(255, 255, 255, 0.35) 6px 9px),
+    var(--tape);
+  clip-path: polygon(3% 0, 97% 4%, 100% 50%, 96% 100%, 2% 96%, 0 48%);
+  translate: -50% 0;
+  rotate: -3deg;
+  pointer-events: none;
+}
+
+.k-letter-card:nth-child(3n + 2)::before,
+.k-question:nth-child(3n + 2)::before {
+  --tape: color-mix(in srgb, var(--sky) 45%, transparent);
+  rotate: 4deg;
+  left: 30%;
+}
+
+.k-letter-card:nth-child(3n)::before,
+.k-question:nth-child(3n)::before {
+  --tape: color-mix(in srgb, var(--mint) 50%, transparent);
+  rotate: -6deg;
+  left: 68%;
+}
+
+.k-letter-card,
+.k-question,
+.k-choice {
+  background:
+    linear-gradient(135deg, transparent calc(100% - 30px), rgba(31, 42, 68, 0.1) calc(100% - 30px), #fff calc(100% - 29px)),
+    var(--tone, var(--surface));
+}
+
+.k-letter-card--pending {
+  background: #fff;
+  box-shadow: inset 0 0 0 2px var(--line);
+}
+
+.k-letter-card--pending::before {
+  display: none;
+}
+
+.k-note {
+  border-radius: 3px;
+}
+
+.k-hang__card {
+  border-radius: 4px;
+}
+
+.k-hang__string::before,
+.k-swing::before {
+  background: var(--navy);
+}
+
+.k-route-card {
+  border-radius: 4px;
+  border-top: 4px solid var(--tangerine);
+}
+
+.k-card--principle {
+  background: #fff;
+  box-shadow:
+    inset 0 0 0 1.5px var(--line),
+    var(--shadow);
+}
+
+.k-card--principle > .ph-duotone {
+  color: var(--sky);
+}
+
+.k-textarea--lined {
+  background-color: #fff;
+}
+
+.k-request.is-selected,
+.k-question.is-tuned {
+  outline-color: var(--tangerine);
+}
+
+.k-tabs__btn[aria-selected='true'] {
+  color: var(--navy);
+  box-shadow: inset 0 -3px 0 var(--tangerine);
+}
+
+.k-mail.is-unread .k-mail__stamp {
+  background: var(--sky);
+}
+
+.k-onair {
+  background: var(--navy);
+}
+
+.k-radio__face {
+  border-radius: 12px;
+}
+
+/* ───────── footer ───────── */
+.foot {
+  margin-top: 40px;
+  border-top: 2px solid var(--navy);
+  background: repeating-linear-gradient(transparent 0 31px, var(--paper-line) 31px 32px);
+}
+
+.foot__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 36px var(--gutter) 96px;
+}
+
+.foot__brand {
+  font-family: var(--font-display);
+  font-size: 28px;
+}
+
+.foot__brand span {
+  font-family: var(--font-hand);
+  font-size: 23px;
+  color: var(--ink-soft);
+}
+
+.foot__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 22px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.foot__links a:hover {
+  color: var(--tangerine);
+}
+
+/* ───────── responsive ───────── */
+@media (max-width: 1180px) {
+  .tab span {
+    display: none;
+  }
+
+  .tab {
+    padding: 10px 13px;
+  }
+
+  .tab .ph-duotone {
+    font-size: 21px;
+  }
+}
+
+@media (max-width: 900px) {
+  :root {
+    --nav-h: 118px;
+    --dock-h: 92px;
+  }
+
+  /* backdrop-filter and translate would make the bar the containing block for the fixed dock */
+  .pill-nav {
+    top: 12px;
+    left: 12px;
+    right: 12px;
+    width: auto;
+    height: 58px;
+    padding: 0 7px 0 12px;
+    background: color-mix(in srgb, #fff 95%, transparent);
+    backdrop-filter: none;
+    translate: none;
+  }
+
+  .brand__name {
+    font-size: 24px;
+  }
+
+  .pill-nav__cta {
+    height: 44px;
+    margin-left: auto;
+    padding: 0 18px;
+  }
+
+  .subbar {
+    top: 76px;
+    padding: 0 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .subbar__label {
+    display: none;
+  }
+
+  .subtabs {
+    margin-left: 0;
+  }
+
+  .k-subtab {
+    flex: none;
+  }
+
+  .tabs {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    z-index: 60;
+    justify-content: space-between;
+    margin: 0;
+    padding: 7px;
+    background: color-mix(in srgb, #fff 88%, transparent);
+    backdrop-filter: blur(18px);
+    box-shadow:
+      0 0 0 1px var(--line),
+      0 20px 40px -20px rgba(31, 42, 68, 0.4);
+  }
+
+  .tab {
+    flex: 1;
+    flex-direction: column;
+    gap: 1px;
+    padding: 8px 2px;
+    font-size: 10.5px;
+  }
+
+  .tab span {
+    display: block;
+  }
+
+  .tab__dot {
+    position: absolute;
+    top: 2px;
+    right: 18%;
+  }
+
+  .foot__row {
+    padding-bottom: calc(var(--dock-h) + 80px);
+  }
+
+  .mk-switcher {
+    bottom: calc(var(--dock-h) + 8px) !important;
+  }
+}
+
+@media (max-width: 420px) {
+  .tab--more {
+    display: none;
+  }
+}

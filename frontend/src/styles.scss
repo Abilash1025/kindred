@@ -1,0 +1,241 @@
+// Kindred visual system — navy ink, postbox coral and honey on a soft white aura.
+// Bootstrap powers the reused detail/inbox/info screens; the room design lives in src/styles/kd-*.css
+// and src/styles/kd-app.scss (loaded after this file, see angular.json).
+@use "bootstrap/scss/bootstrap" with (
+  $primary: #1f2a44,
+  $secondary: #5f6882,
+  $success: #4fae8a,
+  $info: #5b8fd6,
+  $warning: #f4b740,
+  $danger: #e5484d,
+  $body-bg: #ffffff,
+  $body-color: #1f2a44,
+  $font-family-sans-serif: ("Figtree", system-ui, -apple-system, "Segoe UI", sans-serif),
+  $headings-font-family: ("Fraunces", Georgia, serif),
+  $headings-font-weight: 560,
+  $border-radius: 0.875rem,
+  $border-radius-lg: 1.25rem,
+  $border-radius-sm: 0.625rem
+);
+
+:root {
+  --knd-plum: #1f2a44;
+  --knd-plum-muted: #5f6882;
+  --knd-teal: #3f8f71;
+  --knd-orange: #e5484d;
+  --knd-orange-hover: #c93a40;
+
+  --knd-bg-primary: #ffffff;
+  --knd-bg-secondary: #f6f7fb;
+  --knd-bg-surface: #eceff7;
+
+  --knd-ink: #1f2a44;
+  --knd-ink-muted: #5f6882;
+  --knd-border: #e6e8ef;
+  --knd-border-strong: #cfd4e2;
+
+  --knd-shadow-sm: 0 2px 10px -4px rgba(31, 42, 68, 0.14);
+  --knd-shadow-md: 0 24px 50px -28px rgba(31, 42, 68, 0.32);
+
+  --knd-font-display: "Fraunces", Georgia, serif;
+  --knd-font-body: "Figtree", system-ui, sans-serif;
+  --knd-font-letter: "Caveat", cursive;
+  --knd-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.knd-handwritten {
+  font-family: var(--knd-font-letter);
+  font-size: 1.45rem;
+  line-height: 1.4;
+  color: var(--knd-ink);
+}
+
+.knd-display {
+  font-family: var(--knd-font-display);
+  letter-spacing: -0.02em;
+}
+
+.knd-bg-warm {
+  background-color: var(--knd-bg-secondary);
+}
+
+.knd-bg-surface {
+  background-color: var(--knd-bg-surface);
+}
+
+.knd-card {
+  background-color: var(--knd-bg-primary);
+  border: 1px solid var(--knd-border);
+  border-radius: 1.25rem;
+  box-shadow: var(--knd-shadow-sm);
+  transition: transform 0.25s var(--knd-ease), box-shadow 0.25s var(--knd-ease), border-color 0.25s var(--knd-ease);
+}
+
+.knd-card-interactive:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--knd-shadow-md);
+  border-color: var(--knd-border-strong);
+}
+
+.knd-letter-sheet {
+  background-color: #fff;
+  border: 1px solid var(--knd-border);
+  border-radius: 0.5rem;
+  box-shadow: var(--knd-shadow-md);
+  position: relative;
+}
+
+.knd-btn-cta,
+.knd-btn-plum,
+.knd-btn-outline-plum {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  font-weight: 650;
+  border-radius: 999px;
+  padding: 0.62rem 1.3rem;
+  transition: background-color 0.2s var(--knd-ease), box-shadow 0.2s var(--knd-ease), translate 0.15s var(--knd-ease);
+}
+
+.knd-btn-cta {
+  background-color: var(--knd-orange);
+  border-color: var(--knd-orange);
+  color: #fff;
+  box-shadow: 0 3px 0 #b4303a;
+
+  &:hover,
+  &:focus-visible {
+    background-color: var(--knd-orange-hover);
+    border-color: var(--knd-orange-hover);
+    color: #fff;
+  }
+
+  &:active {
+    translate: 0 2px;
+    box-shadow: 0 1px 0 #b4303a;
+  }
+}
+
+.knd-btn-plum {
+  background-color: var(--knd-plum);
+  border-color: var(--knd-plum);
+  color: #fff;
+  box-shadow: 0 3px 0 var(--knd-orange);
+
+  &:hover,
+  &:focus-visible {
+    background-color: #151d31;
+    border-color: #151d31;
+    color: #fff;
+  }
+
+  &:active {
+    translate: 0 2px;
+    box-shadow: 0 1px 0 var(--knd-orange);
+  }
+}
+
+.knd-btn-outline-plum {
+  background-color: #fff;
+  border: 1.5px solid var(--knd-border);
+  color: var(--knd-plum);
+
+  &:hover,
+  &:focus-visible {
+    background-color: var(--knd-bg-secondary);
+    border-color: var(--knd-plum);
+    color: var(--knd-plum);
+  }
+}
+
+%knd-badge {
+  font-weight: 600;
+  border-radius: 999px;
+  padding: 0.28rem 0.75rem;
+  font-size: 0.8rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.knd-badge-teal {
+  @extend %knd-badge;
+  background-color: #e3f3ec;
+  color: #2f7a5e;
+}
+
+.knd-badge-plum {
+  @extend %knd-badge;
+  background-color: #e5eefb;
+  color: var(--knd-plum);
+}
+
+.knd-badge-orange {
+  @extend %knd-badge;
+  background-color: #fde7e6;
+  color: #b4303a;
+}
+
+.knd-eyebrow {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 0.76rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--knd-orange);
+}
+
+.knd-muted {
+  color: var(--knd-ink-muted);
+}
+
+.knd-section-pad {
+  padding-block: 4.5rem;
+
+  @media (max-width: 767.98px) {
+    padding-block: 3rem;
+  }
+}
+
+.form-control,
+.form-select {
+  border-color: var(--knd-border-strong);
+  background-color: #fff;
+  color: var(--knd-ink);
+
+  &:focus {
+    border-color: #5b8fd6;
+    box-shadow: 0 0 0 0.25rem rgba(91, 143, 214, 0.18);
+  }
+}
+
+@keyframes kndReveal {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.knd-reveal {
+  animation: kndReveal 0.45s var(--knd-ease) both;
+}
+
+.knd-reveal-delay-1 {
+  animation-delay: 0.08s;
+}
+
+.knd-reveal-delay-2 {
+  animation-delay: 0.16s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .knd-reveal {
+    animation: none;
+  }
+}

@@ -1,0 +1,149 @@
+import { DOCUMENT } from '@angular/common';
+import {
+  Component,
+  ElementRef,
+  OnDestroy,
+  effect,
+  inject,
+  input,
+  output,
+  viewChild,
+} from '@angular/core';
+import { LucideX } from '@lucide/angular';
+
+const FOCUSABLE =
+  'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+let openSheets = 0;
+
+/** Modal sheet: centred card on desktop, bottom sheet with a drag grip on phones. */
+@Component({
+  selector: 'kd-sheet',
+  standalone: true,
+  imports: [LucideX],
+  host: { '(document:keydown)': 'onKeydown($event)' },
+  template: `
+    <div class="kd-sheet" [hidden]="!open()">
+      <div class="kd-sheet__scrim" (click)="requestClose()"></div>
+      <div
+        #panel
+        class="kd-sheet__panel"
+        [class.kd-sheet__panel--wide]="wide()"
+        role="dialog"
+        aria-modal="true"
+        [attr.aria-label]="label()"
+      >
+        <span class="kd-sheet__grip" aria-hidden="true" (pointerdown)="onGripDown($event)"><span></span></span>
+        <button #closeBtn type="button" class="kd-sheet__close" aria-label="Close" (click)="requestClose()">
+          <svg lucideX [size]="20"></svg>
+        </button>
+        <div #body class="kd-sheet__body">
+          <ng-content />
+        </div>
+      </div>
+    </div>
+  `,
+})
+export class SheetComponent implements OnDestroy {
+  private readonly document = inject(DOCUMENT);
+
+  readonly open = input(false);
+  readonly wide = input(false);
+  readonly label = input('Dialog');
+  readonly closed = output<void>();
+
+  private readonly panel = viewChild.required<ElementRef<HTMLElement>>('panel');
+  private readonly body = viewChild.required<ElementRef<HTMLElement>>('body');
+  private readonly closeBtn = viewChild.required<ElementRef<HTMLButtonElement>>('closeBtn');
+
+  private locked = false;
+  private returnFocus: HTMLElement | null = null;
+
+  constructor() {
+    effect(() => {
+      if (this.open()) this.onOpened();
+      else this.onClosed();
+    });
+  }
+
+  requestClose(): void {
+    this.closed.emit();
+  }
+
+  onKeydown(event: KeyboardEvent): void {
+    if (!this.open()) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      this.requestClose();
+      return;
+    }
+    if (event.key === 'Tab') this.trapFocus(event);
+  }
+
+  onGripDown(event: PointerEvent): void {
+    const panel = this.panel().nativeElement;
+    const startY = event.clientY;
+    let dy = 0;
+    panel.style.transition = 'none';
+    const move = (e: PointerEvent) => {
+      dy = Math.max(0, e.clientY - startY);
+      panel.style.transform = `translateY(${dy}px)`;
+    };
+    const up = () => {
+      this.document.removeEventListener('pointermove', move);
+      this.document.removeEventListener('pointerup', up);
+      panel.style.transition = '';
+      panel.style.transform = '';
+      if (dy > 110) this.requestClose();
+    };
+    this.document.addEventListener('pointermove', move);
+    this.document.addEventListener('pointerup', up);
+  }
+
+  ngOnDestroy(): void {
+    this.unlock();
+  }
+
+  private onOpened(): void {
+    if (!this.locked) {
+      this.locked = true;
+      openSheets++;
+      this.document.documentElement.classList.add('kd-locked');
+      const active = this.document.activeElement;
+      this.returnFocus = active instanceof HTMLElement ? active : null;
+    }
+    this.body().nativeElement.scrollTop = 0;
+    queueMicrotask(() => this.closeBtn().nativeElement.focus({ preventScroll: true }));
+  }
+
+  private onClosed(): void {
+    if (!this.locked) return;
+    this.unlock();
+    this.returnFocus?.focus({ preventScroll: true });
+    this.returnFocus = null;
+  }
+
+  private unlock(): void {
+    if (!this.locked) return;
+    this.locked = false;
+    openSheets = Math.max(0, openSheets - 1);
+    if (openSheets === 0) this.document.documentElement.classList.remove('kd-locked');
+  }
+
+  private trapFocus(event: KeyboardEvent): void {
+    const nodes = Array.from(this.panel().nativeElement.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
+      (el) => el.offsetParent !== null,
+    );
+    if (nodes.length === 0) return;
+    const first = nodes[0];
+    const last = nodes[nodes.length - 1];
+    const active = this.document.activeElement;
+    if (event.shiftKey && active === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && active === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+}

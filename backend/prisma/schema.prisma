@@ -1,0 +1,621 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserStatus {
+  ACTIVE
+  RESTRICTED
+  DELETED
+}
+
+enum LetterCategory {
+  LIFE
+  HOPE
+  GRATITUDE
+  REFLECTION
+  COURAGE
+  HEALING
+  EVERYDAY
+  OTHER
+}
+
+enum LetterVisibility {
+  PRIVATE
+  PUBLIC
+}
+
+enum LetterStatus {
+  PENDING_DELIVERY
+  DELIVERED
+  PUBLISHED
+  HELD_MODERATION
+  REMOVED
+}
+
+enum DeliveryStatus {
+  DELIVERED
+  READ
+  ARCHIVED
+}
+
+enum QueueItemType {
+  LETTER
+  KINDNESS_MESSAGE
+}
+
+enum QueueStatus {
+  PENDING
+  MATCHED
+  CANCELLED
+  EXPIRED
+}
+
+enum KindnessCategory {
+  DIFFICULT_DAY
+  MOTIVATION
+  FUTURE_UNCERTAINTY
+  ACHIEVEMENT
+  GENERAL_ENCOURAGEMENT
+  SURPRISE_ME
+}
+
+enum KindnessRequestStatus {
+  OPEN
+  MATCHED
+  CLOSED
+}
+
+enum KindnessMessageStatus {
+  QUEUED
+  DELIVERED
+  APPRECIATED
+  REMOVED
+}
+
+enum KindnessAppreciation {
+  MADE_ME_SMILE
+  NEEDED_THIS_TODAY
+  THANK_YOU_STRANGER
+  APPRECIATE_YOUR_WORDS
+}
+
+enum PerspectiveCategory {
+  CULTURE
+  EDUCATION
+  RELATIONSHIPS
+  LIFESTYLE
+  CAREER
+  TRAVEL
+  PERSONAL_DEVELOPMENT
+}
+
+enum ConversationSourceType {
+  LETTER
+  PERSPECTIVE
+}
+
+enum ConversationStatus {
+  PENDING_CONSENT
+  ACTIVE
+  DECLINED
+  CLOSED
+}
+
+enum ConsentStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+}
+
+enum NotificationType {
+  LETTER_RECEIVED
+  LETTER_REPLY_RECEIVED
+  KINDNESS_RECEIVED
+  PERSPECTIVE_ANSWER_RECEIVED
+  KINDNESS_APPRECIATED
+  PERSPECTIVE_APPRECIATED
+  CONVERSATION_REQUESTED
+  CONVERSATION_ESTABLISHED
+  CONVERSATION_MESSAGE_RECEIVED
+}
+
+enum SavedItemType {
+  LETTER
+  PERSPECTIVE_QUESTION
+  KINDNESS_MESSAGE
+}
+
+enum ReportTargetType {
+  LETTER
+  LETTER_REPLY
+  KINDNESS_MESSAGE
+  PERSPECTIVE_QUESTION
+  PERSPECTIVE_ANSWER
+  CONVERSATION_MESSAGE
+}
+
+enum ReportReason {
+  HARASSMENT
+  SPAM
+  SELF_HARM
+  HATE_SPEECH
+  PERSONAL_INFO
+  INAPPROPRIATE
+  OTHER
+}
+
+enum ReportStatus {
+  OPEN
+  REVIEWED
+  ACTION_TAKEN
+  DISMISSED
+}
+
+enum ModerationStatus {
+  APPROVED
+  FLAGGED
+  REJECTED
+}
+
+enum ModerationAction {
+  AUTO_FLAGGED
+  AUTO_BLOCKED
+  USER_REPORT_ESCALATED
+  APPROVED
+  HIDDEN
+  DELETED
+}
+
+model AnonymousUser {
+  id                    Int             @id @default(autoincrement())
+  publicId              String          @unique @default(uuid()) @map("public_id") @db.Char(36)
+  status                UserStatus      @default(ACTIVE)
+  preferredRegion       String?         @map("preferred_region") @db.VarChar(80)
+  waitingForLetter      Boolean         @default(false) @map("waiting_for_letter")
+  waitingLetterCategory LetterCategory? @map("waiting_letter_category")
+  waitingLetterCountry  String?         @map("waiting_letter_country") @db.VarChar(8)
+  lastSeenAt            DateTime        @default(now()) @map("last_seen_at")
+  createdAt             DateTime        @default(now()) @map("created_at")
+  updatedAt             DateTime        @updatedAt @map("updated_at")
+  deletedAt             DateTime?       @map("deleted_at")
+
+  sessions                 AnonymousSession[]
+  recoveryTokens           RecoveryToken[]
+  authoredLetters          Letter[]                  @relation("LetterAuthor")
+  letterDeliveries         LetterDelivery[]          @relation("LetterRecipient")
+  authoredLetterReplies    LetterReply[]             @relation("LetterReplyAuthor")
+  receivedLetterReplies    LetterReply[]             @relation("LetterReplyRecipient")
+  kindnessRequests         KindnessRequest[]
+  sentKindnessMessages     KindnessMessage[]         @relation("KindnessSender")
+  receivedKindnessMessages KindnessMessage[]         @relation("KindnessRecipient")
+  perspectiveQuestions     PerspectiveQuestion[]
+  perspectiveAnswers       PerspectiveAnswer[]
+  initiatedConversations   Conversation[]            @relation("ConversationInitiator")
+  conversationParticipants ConversationParticipant[]
+  conversationMessages     ConversationMessage[]
+  inboxNotifications       InboxNotification[]
+  pushSubscriptions        PushSubscription[]
+  savedItems               SavedItem[]
+  blocksInitiated          UserBlock[]               @relation("Blocker")
+  blocksReceived           UserBlock[]               @relation("Blocked")
+  reportsFiled             ContentReport[]           @relation("Reporter")
+  reportsReceived          ContentReport[]           @relation("ReportedUser")
+  queuedItemsExcluded      DeliveryQueue[]           @relation("QueueExcludeUser")
+
+  @@index([status, waitingForLetter])
+  @@index([lastSeenAt])
+  @@map("anonymous_users")
+}
+
+model AnonymousSession {
+  id              Int           @id @default(autoincrement())
+  publicId        String        @unique @default(uuid()) @map("public_id") @db.Char(36)
+  anonymousUserId Int           @map("anonymous_user_id")
+  tokenHash       String        @unique @map("token_hash") @db.Char(64)
+  csrfSecret      String        @map("csrf_secret") @db.Char(64)
+  userAgentHash   String?       @map("user_agent_hash") @db.Char(64)
+  expiresAt       DateTime      @map("expires_at")
+  revokedAt       DateTime?     @map("revoked_at")
+  lastActiveAt    DateTime      @default(now()) @map("last_active_at")
+  createdAt       DateTime      @default(now()) @map("created_at")
+
+  anonymousUser AnonymousUser @relation(fields: [anonymousUserId], references: [id], onDelete: Cascade)
+
+  @@index([anonymousUserId, revokedAt])
+  @@index([expiresAt])
+  @@map("anonymous_sessions")
+}
+
+model RecoveryToken {
+  id              Int           @id @default(autoincrement())
+  publicId        String        @unique @default(uuid()) @map("public_id") @db.Char(36)
+  anonymousUserId Int           @map("anonymous_user_id")
+  tokenHash       String        @unique @map("token_hash") @db.Char(64)
+  hintLastFour    String        @map("hint_last_four") @db.VarChar(8)
+  expiresAt       DateTime?     @map("expires_at")
+  usedAt          DateTime?     @map("used_at")
+  revokedAt       DateTime?     @map("revoked_at")
+  createdAt       DateTime      @default(now()) @map("created_at")
+
+  anonymousUser AnonymousUser @relation(fields: [anonymousUserId], references: [id], onDelete: Cascade)
+
+  @@index([anonymousUserId, revokedAt, usedAt])
+  @@map("recovery_tokens")
+}
+
+model Letter {
+  id                Int              @id @default(autoincrement())
+  publicId          String           @unique @default(uuid()) @map("public_id") @db.Char(36)
+  authorId          Int              @map("author_id")
+  title             String           @db.VarChar(140)
+  content           String           @db.Text
+  category          LetterCategory
+  visibility        LetterVisibility @default(PRIVATE)
+  originCountry     String?          @map("origin_country") @db.VarChar(8)
+  countryPreference String?          @map("country_preference") @db.VarChar(8)
+  status            LetterStatus     @default(PENDING_DELIVERY)
+  moderationStatus  ModerationStatus @default(APPROVED) @map("moderation_status")
+  allowReplies      Boolean          @default(true) @map("allow_replies")
+  createdAt         DateTime         @default(now()) @map("created_at")
+  updatedAt         DateTime         @updatedAt @map("updated_at")
+  deletedAt         DateTime?        @map("deleted_at")
+
+  author                AnonymousUser    @relation("LetterAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  deliveries            LetterDelivery[]
+  replies               LetterReply[]
+  deliveryQueueItem     DeliveryQueue?
+  savedBy               SavedItem[]
+  initiatedConversations Conversation[]  @relation("LetterConversations")
+
+  @@index([visibility, status, moderationStatus, createdAt])
+  @@index([category, visibility, countryPreference])
+  @@index([authorId, createdAt])
+  @@index([deletedAt])
+  @@map("letters")
+}
+
+model LetterDelivery {
+  id              Int            @id @default(autoincrement())
+  publicId        String         @unique @default(uuid()) @map("public_id") @db.Char(36)
+  letterId        Int            @map("letter_id")
+  recipientUserId Int            @map("recipient_user_id")
+  deliveredAt     DateTime       @default(now()) @map("delivered_at")
+  openedAt        DateTime?      @map("opened_at")
+  status          DeliveryStatus @default(DELIVERED)
+
+  letter    Letter        @relation(fields: [letterId], references: [id], onDelete: Cascade)
+  recipient AnonymousUser @relation("LetterRecipient", fields: [recipientUserId], references: [id], onDelete: Cascade)
+
+  @@unique([letterId, recipientUserId])
+  @@index([recipientUserId, deliveredAt])
+  @@map("letter_deliveries")
+}
+
+model LetterReply {
+  id               Int              @id @default(autoincrement())
+  publicId         String           @unique @default(uuid()) @map("public_id") @db.Char(36)
+  letterId         Int              @map("letter_id")
+  authorId         Int              @map("author_id")
+  recipientUserId  Int              @map("recipient_user_id")
+  parentReplyId    Int?             @map("parent_reply_id")
+  content          String           @db.Text
+  moderationStatus ModerationStatus @default(APPROVED) @map("moderation_status")
+  createdAt        DateTime         @default(now()) @map("created_at")
+  deletedAt        DateTime?        @map("deleted_at")
+
+  letter      Letter        @relation(fields: [letterId], references: [id], onDelete: Cascade)
+  author      AnonymousUser @relation("LetterReplyAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  recipient   AnonymousUser @relation("LetterReplyRecipient", fields: [recipientUserId], references: [id], onDelete: Restrict)
+  parentReply LetterReply?  @relation("ReplyThread", fields: [parentReplyId], references: [id], onDelete: SetNull)
+  childReplies LetterReply[] @relation("ReplyThread")
+
+  @@index([letterId, createdAt])
+  @@index([authorId])
+  @@index([recipientUserId])
+  @@map("letter_replies")
+}
+
+model PerspectiveQuestion {
+  id                Int                 @id @default(autoincrement())
+  publicId          String              @unique @default(uuid()) @map("public_id") @db.Char(36)
+  authorId          Int                 @map("author_id")
+  title             String              @db.VarChar(180)
+  context           String?             @db.Text
+  category          PerspectiveCategory
+  countryPreference String?             @map("country_preference") @db.VarChar(8)
+  originCountry     String?             @map("origin_country") @db.VarChar(8)
+  moderationStatus  ModerationStatus    @default(APPROVED) @map("moderation_status")
+  createdAt         DateTime            @default(now()) @map("created_at")
+  updatedAt         DateTime            @updatedAt @map("updated_at")
+  deletedAt         DateTime?           @map("deleted_at")
+
+  author        AnonymousUser       @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  answers       PerspectiveAnswer[]
+  savedBy       SavedItem[]
+  conversations Conversation[]      @relation("QuestionConversations")
+
+  @@index([category, moderationStatus, createdAt])
+  @@index([countryPreference, createdAt])
+  @@index([authorId, createdAt])
+  @@index([deletedAt])
+  @@map("perspective_questions")
+}
+
+model PerspectiveAnswer {
+  id                    Int              @id @default(autoincrement())
+  publicId              String           @unique @default(uuid()) @map("public_id") @db.Char(36)
+  questionId            Int              @map("question_id")
+  authorId              Int              @map("author_id")
+  content               String           @db.Text
+  authorCountry         String?          @map("author_country") @db.VarChar(8)
+  isAppreciatedByAuthor Boolean          @default(false) @map("is_appreciated_by_author")
+  appreciatedAt         DateTime?        @map("appreciated_at")
+  appreciationNote      String?          @map("appreciation_note") @db.VarChar(240)
+  moderationStatus      ModerationStatus @default(APPROVED) @map("moderation_status")
+  createdAt             DateTime         @default(now()) @map("created_at")
+  updatedAt             DateTime         @updatedAt @map("updated_at")
+  deletedAt             DateTime?        @map("deleted_at")
+
+  question      PerspectiveQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  author        AnonymousUser       @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  conversations Conversation[]      @relation("AnswerConversations")
+
+  @@index([questionId, moderationStatus, createdAt])
+  @@index([authorId, createdAt])
+  @@index([deletedAt])
+  @@map("perspective_answers")
+}
+
+model KindnessRequest {
+  id               Int                   @id @default(autoincrement())
+  publicId         String                @unique @default(uuid()) @map("public_id") @db.Char(36)
+  requesterId      Int                   @map("requester_id")
+  category         KindnessCategory
+  promptNote       String?               @map("prompt_note") @db.VarChar(400)
+  status           KindnessRequestStatus @default(OPEN)
+  moderationStatus ModerationStatus      @default(APPROVED) @map("moderation_status")
+  createdAt        DateTime              @default(now()) @map("created_at")
+  updatedAt        DateTime              @updatedAt @map("updated_at")
+  deletedAt        DateTime?             @map("deleted_at")
+
+  requester       AnonymousUser     @relation(fields: [requesterId], references: [id], onDelete: Cascade)
+  matchedMessages KindnessMessage[]
+
+  @@index([status, category, moderationStatus, createdAt])
+  @@index([requesterId, createdAt])
+  @@map("kindness_requests")
+}
+
+model KindnessMessage {
+  id                Int                   @id @default(autoincrement())
+  publicId          String                @unique @default(uuid()) @map("public_id") @db.Char(36)
+  senderId          Int                   @map("sender_id")
+  recipientId       Int?                  @map("recipient_id")
+  kindnessRequestId Int?                  @map("kindness_request_id")
+  category          KindnessCategory
+  content           String                @db.Text
+  status            KindnessMessageStatus @default(QUEUED)
+  appreciationType  KindnessAppreciation? @map("appreciation_type")
+  appreciatedAt     DateTime?             @map("appreciated_at")
+  moderationStatus  ModerationStatus      @default(APPROVED) @map("moderation_status")
+  deliveredAt       DateTime?             @map("delivered_at")
+  createdAt         DateTime              @default(now()) @map("created_at")
+  deletedAt         DateTime?             @map("deleted_at")
+
+  sender            AnonymousUser    @relation("KindnessSender", fields: [senderId], references: [id], onDelete: Cascade)
+  recipient         AnonymousUser?   @relation("KindnessRecipient", fields: [recipientId], references: [id], onDelete: SetNull)
+  kindnessRequest   KindnessRequest? @relation(fields: [kindnessRequestId], references: [id], onDelete: SetNull)
+  deliveryQueueItem DeliveryQueue?
+  savedBy           SavedItem[]
+
+  @@index([status, category, moderationStatus, createdAt])
+  @@index([senderId, createdAt])
+  @@index([recipientId, deliveredAt])
+  @@map("kindness_messages")
+}
+
+model Conversation {
+  id               Int                    @id @default(autoincrement())
+  publicId         String                 @unique @default(uuid()) @map("public_id") @db.Char(36)
+  sourceType       ConversationSourceType @map("source_type")
+  sourceLetterId   Int?                   @map("source_letter_id")
+  sourceQuestionId Int?                   @map("source_question_id")
+  sourceAnswerId   Int?                   @map("source_answer_id")
+  initiatedById    Int                    @map("initiated_by_id")
+  status           ConversationStatus     @default(PENDING_CONSENT)
+  createdAt        DateTime               @default(now()) @map("created_at")
+  updatedAt        DateTime               @updatedAt @map("updated_at")
+  closedAt         DateTime?              @map("closed_at")
+
+  sourceLetter   Letter?                   @relation("LetterConversations", fields: [sourceLetterId], references: [id], onDelete: SetNull)
+  sourceQuestion PerspectiveQuestion?      @relation("QuestionConversations", fields: [sourceQuestionId], references: [id], onDelete: SetNull)
+  sourceAnswer   PerspectiveAnswer?        @relation("AnswerConversations", fields: [sourceAnswerId], references: [id], onDelete: SetNull)
+  initiatedBy    AnonymousUser             @relation("ConversationInitiator", fields: [initiatedById], references: [id], onDelete: Cascade)
+  participants   ConversationParticipant[]
+  messages       ConversationMessage[]
+
+  @@index([status, updatedAt])
+  @@index([sourceLetterId])
+  @@index([sourceQuestionId])
+  @@map("conversations")
+}
+
+model ConversationParticipant {
+  id              Int           @id @default(autoincrement())
+  conversationId  Int           @map("conversation_id")
+  anonymousUserId Int           @map("anonymous_user_id")
+  alias           String        @db.VarChar(48)
+  consentStatus   ConsentStatus @default(PENDING) @map("consent_status")
+  consentedAt     DateTime?     @map("consented_at")
+  lastReadAt      DateTime?     @map("last_read_at")
+
+  conversation  Conversation  @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  anonymousUser AnonymousUser @relation(fields: [anonymousUserId], references: [id], onDelete: Cascade)
+
+  @@unique([conversationId, anonymousUserId])
+  @@index([anonymousUserId, consentStatus])
+  @@map("conversation_participants")
+}
+
+model ConversationMessage {
+  id               Int              @id @default(autoincrement())
+  publicId         String           @unique @default(uuid()) @map("public_id") @db.Char(36)
+  conversationId   Int              @map("conversation_id")
+  senderId         Int              @map("sender_id")
+  content          String           @db.Text
+  moderationStatus ModerationStatus @default(APPROVED) @map("moderation_status")
+  createdAt        DateTime         @default(now()) @map("created_at")
+  deletedAt        DateTime?        @map("deleted_at")
+
+  conversation Conversation  @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       AnonymousUser @relation(fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+  @@index([senderId])
+  @@map("conversation_messages")
+}
+
+model InboxNotification {
+  id                Int              @id @default(autoincrement())
+  publicId          String           @unique @default(uuid()) @map("public_id") @db.Char(36)
+  recipientId       Int              @map("recipient_id")
+  type              NotificationType
+  title             String           @db.VarChar(140)
+  body              String           @db.VarChar(320)
+  actionPath        String           @map("action_path") @db.VarChar(200)
+  referencePublicId String?          @map("reference_public_id") @db.Char(36)
+  isRead            Boolean          @default(false) @map("is_read")
+  readAt            DateTime?        @map("read_at")
+  createdAt         DateTime         @default(now()) @map("created_at")
+
+  recipient AnonymousUser @relation(fields: [recipientId], references: [id], onDelete: Cascade)
+
+  @@index([recipientId, isRead, createdAt])
+  @@map("inbox_notifications")
+}
+
+model PushSubscription {
+  id              Int      @id @default(autoincrement())
+  publicId        String   @unique @default(uuid()) @map("public_id") @db.Char(36)
+  anonymousUserId Int      @map("anonymous_user_id")
+  endpoint        String   @db.VarChar(512)
+  endpointHash    String   @unique @map("endpoint_hash") @db.Char(64)
+  p256dh          String   @db.VarChar(255)
+  auth            String   @db.VarChar(128)
+  userAgent       String?  @map("user_agent") @db.VarChar(255)
+  isActive        Boolean  @default(true) @map("is_active")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  anonymousUser AnonymousUser @relation(fields: [anonymousUserId], references: [id], onDelete: Cascade)
+
+  @@index([anonymousUserId, isActive])
+  @@map("push_subscriptions")
+}
+
+model SavedItem {
+  id                Int           @id @default(autoincrement())
+  publicId          String        @unique @default(uuid()) @map("public_id") @db.Char(36)
+  anonymousUserId   Int           @map("anonymous_user_id")
+  itemType          SavedItemType @map("item_type")
+  letterId          Int?          @map("letter_id")
+  questionId        Int?          @map("question_id")
+  kindnessMessageId Int?          @map("kindness_message_id")
+  createdAt         DateTime      @default(now()) @map("created_at")
+
+  anonymousUser   AnonymousUser        @relation(fields: [anonymousUserId], references: [id], onDelete: Cascade)
+  letter          Letter?              @relation(fields: [letterId], references: [id], onDelete: Cascade)
+  question        PerspectiveQuestion? @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  kindnessMessage KindnessMessage?     @relation(fields: [kindnessMessageId], references: [id], onDelete: Cascade)
+
+  @@unique([anonymousUserId, itemType, letterId])
+  @@unique([anonymousUserId, itemType, questionId])
+  @@unique([anonymousUserId, itemType, kindnessMessageId])
+  @@index([anonymousUserId, createdAt])
+  @@map("saved_items")
+}
+
+model UserBlock {
+  id        Int      @id @default(autoincrement())
+  publicId  String   @unique @default(uuid()) @map("public_id") @db.Char(36)
+  blockerId Int      @map("blocker_id")
+  blockedId Int      @map("blocked_id")
+  reason    String?  @db.VarChar(160)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  blocker AnonymousUser @relation("Blocker", fields: [blockerId], references: [id], onDelete: Cascade)
+  blocked AnonymousUser @relation("Blocked", fields: [blockedId], references: [id], onDelete: Restrict)
+
+  @@unique([blockerId, blockedId])
+  @@index([blockedId])
+  @@map("user_blocks")
+}
+
+model ContentReport {
+  id             Int              @id @default(autoincrement())
+  publicId       String           @unique @default(uuid()) @map("public_id") @db.Char(36)
+  reporterId     Int              @map("reporter_id")
+  reportedUserId Int?             @map("reported_user_id")
+  targetType     ReportTargetType @map("target_type")
+  targetPublicId String           @map("target_public_id") @db.Char(36)
+  reason         ReportReason
+  details        String?          @db.VarChar(500)
+  status         ReportStatus     @default(OPEN)
+  createdAt      DateTime         @default(now()) @map("created_at")
+  updatedAt      DateTime         @updatedAt @map("updated_at")
+
+  reporter     AnonymousUser  @relation("Reporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  reportedUser AnonymousUser? @relation("ReportedUser", fields: [reportedUserId], references: [id], onDelete: SetNull)
+
+  @@unique([reporterId, targetType, targetPublicId])
+  @@index([targetType, targetPublicId])
+  @@index([status, createdAt])
+  @@map("content_reports")
+}
+
+model ModerationRecord {
+  id             Int              @id @default(autoincrement())
+  publicId       String           @unique @default(uuid()) @map("public_id") @db.Char(36)
+  targetType     ReportTargetType @map("target_type")
+  targetPublicId String           @map("target_public_id") @db.Char(36)
+  action         ModerationAction
+  reason         String           @db.VarChar(255)
+  riskScore      Int              @default(0) @map("risk_score")
+  metadata       Json?
+  retentionUntil DateTime?        @map("retention_until")
+  createdAt      DateTime         @default(now()) @map("created_at")
+
+  @@index([targetType, targetPublicId])
+  @@index([action, createdAt])
+  @@map("moderation_records")
+}
+
+model DeliveryQueue {
+  id                Int           @id @default(autoincrement())
+  publicId          String        @unique @default(uuid()) @map("public_id") @db.Char(36)
+  itemType          QueueItemType @map("item_type")
+  letterId          Int?          @unique @map("letter_id")
+  kindnessMessageId Int?          @unique @map("kindness_message_id")
+  category          String?       @db.VarChar(64)
+  countryPreference String?       @map("country_preference") @db.VarChar(8)
+  excludeUserId     Int           @map("exclude_user_id")
+  status            QueueStatus   @default(PENDING)
+  attempts          Int           @default(0)
+  matchedUserId     Int?          @map("matched_user_id")
+  matchedAt         DateTime?     @map("matched_at")
+  createdAt         DateTime      @default(now()) @map("created_at")
+  updatedAt         DateTime      @updatedAt @map("updated_at")
+
+  letter          Letter?          @relation(fields: [letterId], references: [id], onDelete: Cascade)
+  kindnessMessage KindnessMessage? @relation(fields: [kindnessMessageId], references: [id], onDelete: Cascade)
+  excludeUser     AnonymousUser    @relation("QueueExcludeUser", fields: [excludeUserId], references: [id], onDelete: Cascade)
+
+  @@index([itemType, status, category, countryPreference, createdAt])
+  @@index([excludeUserId])
+  @@map("delivery_queue")
+}

@@ -1,0 +1,186 @@
+<div class="kd-aura" aria-hidden="true"><span></span><span></span><span></span></div>
+
+<main id="top">
+  <!-- hero · gravity pile -->
+  <section class="hero kd-wrap" #hero>
+    <div class="hero__copy">
+      <p class="hero__kicker">
+        <svg lucideVenetianMask class="kd-ic" [size]="18"></svg> Anonymous · no sign-up · every word checked
+      </p>
+      <h1 class="hero__brand">kindred</h1>
+      <p class="hero__title">Kind words are light, <em>but they land.</em></p>
+      <p class="hero__line">
+        The words in this pile are the kind strangers leave here every day. Pick one up and throw it — then leave one of your own.
+      </p>
+      <div class="hero__actions">
+        <button type="button" class="kd-btn kd-btn--primary hero__cta" (click)="room.openCompose()">
+          <svg lucideFeather class="kd-ic" [size]="19"></svg> Say something kind
+        </button>
+        <button type="button" class="kd-btn kd-btn--ghost" (click)="openMailroom()">
+          <svg lucideMailOpen class="kd-ic" [size]="19"></svg> Open the mailroom
+        </button>
+      </div>
+    </div>
+    <div class="hero__pile">
+      <kd-gravity-pile [words]="pileWords" [total]="17" />
+    </div>
+  </section>
+
+  <!-- floating notes -->
+  <section class="kd-section notes-section" id="notes">
+    <div class="kd-wrap">
+      <kd-floating-notes>
+        <p class="notes-chip">A little kindness</p>
+        <h2 class="kd-h2 notes-h2">Words that found <em>exactly</em> the right person.</h2>
+        <p class="kd-lede">Notes like these travel between strangers who will never know each other’s names.</p>
+        <div class="notes-actions">
+          <button type="button" class="kd-btn kd-btn--primary" (click)="room.openCompose('note')">
+            <svg lucideFeather class="kd-ic" [size]="19"></svg> Leave one
+          </button>
+          <button type="button" class="kd-btn kd-btn--ghost" (click)="openMailroom('letters', 'ask')">
+            <svg lucideHandHeart class="kd-ic" [size]="19"></svg> Ask for one
+          </button>
+        </div>
+      </kd-floating-notes>
+    </div>
+  </section>
+
+  <!-- the mailroom -->
+  <section class="kd-section room" id="room" #roomSection>
+    <div class="kd-wrap">
+      <div class="room__head" kdReveal>
+        <p class="kd-eyebrow"><svg lucidePin class="kd-ic" [size]="17"></svg> The mailroom</p>
+        <h2 class="kd-h2">Everything Kindred does, <em>one tap away.</em></h2>
+        <p class="kd-lede">Read, write, ask and give — all in this one room. Nothing to sign up for.</p>
+      </div>
+
+      <div class="room__tabs" role="tablist" aria-label="Mailroom" #tabStrip>
+        @for (tab of tabs; track tab.id; let i = $index) {
+          <button
+            type="button"
+            class="room-tab"
+            role="tab"
+            [id]="'tab-' + tab.id"
+            [attr.aria-controls]="'panel-' + tab.id"
+            [attr.aria-selected]="room.tab() === tab.id"
+            [tabIndex]="room.tab() === tab.id ? 0 : -1"
+            (click)="selectTab(tab.id)"
+            (keydown)="onTabKeydown($event, i)"
+          >
+            <span class="room-tab__icon"><svg [lucideIcon]="tab.icon" class="kd-ic" [size]="22"></svg></span>
+            <span class="room-tab__text"><b>{{ tab.label }}</b><small>{{ tab.hint }}</small></span>
+            @if (tab.id === 'mailbox' && unread() > 0) {
+              <em class="kd-badge" [attr.aria-label]="unread() + ' unread'">{{ unread() > 99 ? '99+' : unread() }}</em>
+            }
+          </button>
+        }
+      </div>
+
+      <!-- wall -->
+      <div class="room-panel" role="tabpanel" id="panel-wall" aria-labelledby="tab-wall" [hidden]="room.tab() !== 'wall'">
+        @if (visitedTabs().has('wall')) {
+          <kd-wall-feed />
+        }
+      </div>
+
+      <!-- letters & kindness -->
+      <div class="room-panel" role="tabpanel" id="panel-letters" aria-labelledby="tab-letters" [hidden]="room.tab() !== 'letters'">
+        @if (visitedTabs().has('letters')) {
+          <div class="room-seg" role="group" aria-label="Letters and kindness">
+            @for (sub of subs; track sub.id) {
+              <button type="button" class="room-seg__btn" [attr.aria-pressed]="room.sub() === sub.id" (click)="selectSub(sub.id)">
+                <svg [lucideIcon]="sub.icon" class="kd-ic" [size]="20"></svg> {{ sub.label }}
+              </button>
+            }
+          </div>
+          <div [hidden]="room.sub() !== 'read'">
+            @if (visitedSubs().has('read')) {
+              <kd-letters-read />
+            }
+          </div>
+          <div [hidden]="room.sub() !== 'write'">
+            @if (visitedSubs().has('write')) {
+              <kd-letter-composer />
+            }
+          </div>
+          <div [hidden]="room.sub() !== 'ask'">
+            @if (visitedSubs().has('ask')) {
+              <kd-kindness-ask />
+            }
+          </div>
+          <div [hidden]="room.sub() !== 'give'">
+            @if (visitedSubs().has('give')) {
+              <kd-kindness-give />
+            }
+          </div>
+        }
+      </div>
+
+      <!-- world -->
+      <div class="room-panel" role="tabpanel" id="panel-world" aria-labelledby="tab-world" [hidden]="room.tab() !== 'world'">
+        @if (visitedTabs().has('world')) {
+          <kd-world-panel [focusAsk]="room.focusAsk()" />
+        }
+      </div>
+
+      <!-- mailbox -->
+      <div class="room-panel" role="tabpanel" id="panel-mailbox" aria-labelledby="tab-mailbox" [hidden]="room.tab() !== 'mailbox'">
+        @if (visitedTabs().has('mailbox')) {
+          <kd-mailbox-panel />
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- promises -->
+  <section class="kd-section promises" id="promises">
+    <div class="kd-wrap">
+      <div class="kd-sec-head kd-sec-head--center" kdReveal>
+        <p class="kd-eyebrow"><svg lucideShieldCheck class="kd-ic" [size]="17"></svg> Kind by design</p>
+        <h2 class="kd-h2">Safe enough to <em>be honest.</em></h2>
+      </div>
+      <div class="promises__row" kdReveal>
+        <a class="promise" routerLink="/safety">
+          <span class="promise__stamp"><svg lucideVenetianMask class="kd-ic" [size]="32"></svg></span>
+          <b>Anonymous by design</b>
+          <span>No names, emails or numbers — ever.</span>
+        </a>
+        <a class="promise" routerLink="/safety">
+          <span class="promise__stamp"><svg lucideShieldCheck class="kd-ic" [size]="32"></svg></span>
+          <b>Every word is checked</b>
+          <span>Moderated for safety before anyone sees it.</span>
+        </a>
+        <a class="promise" routerLink="/privacy">
+          <span class="promise__stamp"><svg lucideHand class="kd-ic" [size]="32"></svg></span>
+          <b>Replies need your yes</b>
+          <span>Nobody can start a conversation uninvited.</span>
+        </a>
+        <a class="promise" routerLink="/about">
+          <span class="promise__stamp"><svg lucideEarth class="kd-ic" [size]="32"></svg></span>
+          <b>Strangers, everywhere</b>
+          <span>Letters and questions cross borders every day.</span>
+        </a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<button
+  type="button"
+  class="wall-fab"
+  [class.is-shown]="fabShown() && !sheetOpen() && !room.composeOpen()"
+  [attr.aria-hidden]="!fabShown()"
+  [tabIndex]="fabShown() ? 0 : -1"
+  aria-label="Say something kind"
+  (click)="room.openCompose()"
+>
+  <svg lucideFeather class="kd-ic" [size]="24"></svg><span>Say something kind</span>
+</button>
+
+<kd-compose-sheet />
+
+<kd-sheet [open]="sheetOpen()" [wide]="sheetWide()" [label]="sheetLabel()" (closed)="closeSheet()">
+  <div class="sheet-route">
+    <router-outlet />
+  </div>
+</kd-sheet>
