@@ -41,6 +41,13 @@ export class PerspectivesController {
     return this.perspectivesService.listQuestions(session, query);
   }
 
+  @Get('countries')
+  @UseGuards(OptionalAnonymousSessionGuard)
+  @ApiOperation({ summary: 'Question counts per origin country, used by the globe' })
+  countQuestionsByCountry(@OptionalSession() session: ActiveAnonymousSession | null) {
+    return this.perspectivesService.countQuestionsByCountry(session);
+  }
+
   @Post('questions')
   @UseGuards(AnonymousSessionGuard, CsrfGuard)
   @Throttle({ default: { limit: 10, ttl: 60_000 } })

@@ -3,6 +3,7 @@ import type {
   PerspectiveQuestionSummary,
   PublicLetterSummary,
 } from '../models/kindred.models';
+import { assertNever } from './room';
 
 export type WallItem =
   | { type: 'letter'; key: string; data: PublicLetterSummary; pending?: boolean }
@@ -67,4 +68,41 @@ export function appendUnique(existing: readonly WallItem[], incoming: readonly W
 /** Keyset cursor for the next page: the last item's publicId, or null when the page wasn't full. */
 export function nextCursor<T extends { publicId: string }>(page: readonly T[], pageSize: number): string | null {
   return page.length >= pageSize ? (page[page.length - 1]?.publicId ?? null) : null;
+}
+
+export type WallKind = 'all' | WallItem['type'];
+
+/** Country a wall item came from, or null when it has none (kindness requests are anonymous). */
+export function wallCountry(item: WallItem): string | null {
+  switch (item.type) {
+    case 'letter':
+    case 'question':
+      return item.data.originCountry;
+    case 'request':
+      return null;
+    default:
+      return assertNever(item);
+  }
+}
+
+/** The wall narrowed by kind and country; an empty country means every country. */
+export function filterWall(items: readonly WallItem[], kind: WallKind, country: string): WallItem[] {
+  return items.filter((item) => (kind === 'all' || item.type === kind) && (!country || wallCountry(item) === country));
+}
+
+/** How many items of each kind are on the wall (for the filter chip counts). */
+export function countWall(items: readonly WallItem[]): Record<WallKind, number> {
+  const counts: Record<WallKind, number> = { all: items.length, letter: 0, question: 0, request: 0 };
+  for (const item of items) counts[item.type]++;
+  return counts;
+}
+
+/** Country codes present on the wall, in first-seen order. */
+export function wallCountries(items: readonly WallItem[]): string[] {
+  const seen = new Set<string>();
+  for (const item of items) {
+    const code = wallCountry(item);
+    if (code) seen.add(code);
+  }
+  return [...seen];
 }

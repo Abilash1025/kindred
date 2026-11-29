@@ -111,6 +111,29 @@ export class PerspectivesService {
     }));
   }
 
+  /** How many approved questions were asked from each country, for the globe. */
+  async countQuestionsByCountry(session: ActiveAnonymousSession | null) {
+    const blockedIds = session
+      ? await this.blocksService.getExcludedUserIds(session.anonymousUserId)
+      : [];
+
+    const groups = await this.prisma.perspectiveQuestion.groupBy({
+      by: ['originCountry'],
+      where: {
+        deletedAt: null,
+        moderationStatus: ModerationStatus.APPROVED,
+        originCountry: { not: null },
+        ...(blockedIds.length > 0 ? { authorId: { notIn: blockedIds } } : {}),
+      },
+      _count: { _all: true },
+    });
+
+    return groups
+      .filter((g): g is typeof g & { originCountry: string } => g.originCountry !== null)
+      .map((g) => ({ country: g.originCountry, count: g._count._all }))
+      .sort((a, b) => b.count - a.count || a.country.localeCompare(b.country));
+  }
+
   async createQuestion(session: ActiveAnonymousSession, dto: CreateQuestionDto) {
     const titleAssessment = this.moderationService.assessText(dto.title, { rejectOnPii: true });
     if (titleAssessment.moderationStatus === ModerationStatus.REJECTED) {

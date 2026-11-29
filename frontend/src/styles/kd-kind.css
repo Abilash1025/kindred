@@ -14,7 +14,7 @@
   --kd-aura-1: #ffd3df;
   --kd-aura-2: #ffe1c9;
   --kd-aura-3: #d7f0e4;
-  --kd-maxw: 1220px;
+  --kd-maxw: 1520px;
   /* perforated stamp edge: solid content box plus half-circle bites along the padding ring (needs ≥ 5px padding) */
   --kd-perf: linear-gradient(#000 0 0) content-box, radial-gradient(circle 4px at 5px 5px, transparent 96%, #000 100%) -5px -5px / 10px 10px;
 }

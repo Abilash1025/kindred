@@ -2,6 +2,7 @@ import {
   Component,
   ElementRef,
   OnInit,
+  computed,
   effect,
   inject,
   input,
@@ -15,7 +16,7 @@ import {
   LucideDynamicIcon,
   LucideEarth,
   LucideHourglass,
-  LucidePlane,
+  LucideMapPin,
   LucidePlus,
   LucideSearch,
   LucideSend,
@@ -25,6 +26,13 @@ import { LIMITS, guessTopic, readTone } from '../../core/kindred/compose';
 import { TOPIC_ICONS, iconFor } from '../../core/kindred/icons';
 import { RoomService } from '../../core/kindred/room.service';
 import { nextCursor, questionItem } from '../../core/kindred/wall';
+import {
+  type CountryCount,
+  countryOptions,
+  searchCountries,
+  toCountMap,
+  totalQuestions,
+} from '../../core/kindred/world';
 import { extractErrorMessage } from '../../core/interceptors/kindred-api.interceptor';
 import type { PerspectiveQuestionSummary } from '../../core/models/kindred.models';
 import { KindredApiService } from '../../core/services/kindred-api.service';
@@ -33,6 +41,7 @@ import { PushService } from '../../core/services/push.service';
 import { SessionService } from '../../core/services/session.service';
 import { ToastService } from '../../core/services/toast.service';
 import { RelativeTimePipe } from '../../shared/pipes/relative-time.pipe';
+import { WorldGlobeComponent } from './globe/world-globe.component';
 
 const PAGE = 12;
 
@@ -42,11 +51,12 @@ const PAGE = 12;
   imports: [
     FormsModule,
     RelativeTimePipe,
+    WorldGlobeComponent,
     LucideDynamicIcon,
     LucideArrowRight,
     LucideEarth,
     LucideHourglass,
-    LucidePlane,
+    LucideMapPin,
     LucidePlus,
     LucideSearch,
     LucideSend,
@@ -54,37 +64,14 @@ const PAGE = 12;
   ],
   template: `
     <div class="room-world">
-      <div class="room-world__globe" aria-hidden="true">
-        <div class="globe">
-          <svg viewBox="0 0 200 200" class="globe__svg">
-            <defs>
-              <radialGradient id="globe-fill" cx="38%" cy="32%" r="75%">
-                <stop offset="0%" stop-color="#ffffff" />
-                <stop offset="55%" stop-color="#e5eefb" />
-                <stop offset="100%" stop-color="#c9daf5" />
-              </radialGradient>
-            </defs>
-            <circle cx="100" cy="100" r="92" fill="url(#globe-fill)" />
-            <g class="globe__lines" fill="none" stroke="currentColor" stroke-width="0.8">
-              <ellipse cx="100" cy="100" rx="92" ry="30" />
-              <ellipse cx="100" cy="100" rx="92" ry="62" />
-              <line x1="8" y1="100" x2="192" y2="100" />
-              <g class="globe__meridians">
-                <ellipse cx="100" cy="100" rx="20" ry="92" />
-                <ellipse cx="100" cy="100" rx="52" ry="92" />
-                <ellipse cx="100" cy="100" rx="80" ry="92" />
-              </g>
-            </g>
-            <circle cx="100" cy="100" r="92" fill="none" stroke="currentColor" stroke-width="1.2" />
-          </svg>
-          <span class="globe__pin globe__pin--1"></span>
-          <span class="globe__pin globe__pin--2"></span>
-          <span class="globe__pin globe__pin--3"></span>
-          <span class="globe__plane"><svg lucidePlane class="kd-ic" [size]="26"></svg></span>
-        </div>
-        <p class="globe__caption">Questions travel to kitchens, trams and night shifts in other countries.</p>
+      <div class="room-world__globe">
+        @defer (on viewport; prefetch on idle) {
+          <kd-world-globe [counts]="counts()" [selected]="country()" (pick)="setCountry($event)" />
+        } @placeholder {
+          <div class="wg wg--placeholder" aria-hidden="true"></div>
+        }
+        <p class="globe__caption" aria-live="polite">{{ caption() }}</p>
       </div>
-
       <div class="room-world__main">
         <h3 class="room-h3">Ask the world. <em>Hear back from strangers.</em></h3>
         <p class="room-world__lede">One honest question, answered by people living different lives. Type it in one line — we’ll guess the topic.</p>
@@ -133,6 +120,73 @@ const PAGE = 12;
           <p class="kd-hint" role="alert">{{ askError() }}</p>
         }
 
+        <div class="world-where" #results>
+          <p class="world-where__label"><svg lucideMapPin class="kd-ic" [size]="17"></svg> Browse by country</p>
+          <div class="world-where__row">
+            <div class="world-combo" (focusout)="onComboFocusOut($event)">
+              <label class="kd-search world-combo__box">
+                <svg lucideSearch class="kd-ic" [size]="20"></svg>
+                <input
+                  type="text"
+                  name="country"
+                  role="combobox"
+                  autocomplete="off"
+                  aria-label="Search a country"
+                  aria-autocomplete="list"
+                  aria-controls="world-country-list"
+                  [attr.aria-expanded]="comboOpen()"
+                  [attr.aria-activedescendant]="comboOpen() && suggestions().length ? 'world-country-' + suggestions()[activeIndex()].code : null"
+                  placeholder="Search a country…"
+                  maxlength="40"
+                  [ngModel]="countryQuery()"
+                  (ngModelChange)="onCountryType($event)"
+                  (focus)="comboOpen.set(true)"
+                  (keydown.arrowdown)="moveActive(1, $event)"
+                  (keydown.arrowup)="moveActive(-1, $event)"
+                  (keydown.enter)="pickActive($event)"
+                  (keydown.escape)="comboOpen.set(false)"
+                />
+              </label>
+              @if (comboOpen()) {
+                <ul class="world-combo__list" id="world-country-list" role="listbox" aria-label="Countries">
+                  @for (o of suggestions(); track o.code; let i = $index) {
+                    <li
+                      role="option"
+                      [id]="'world-country-' + o.code"
+                      [attr.aria-selected]="i === activeIndex()"
+                      [class.is-active]="i === activeIndex()"
+                    >
+                      <button type="button" tabindex="-1" (mousedown)="$event.preventDefault()" (click)="setCountry(o.code)">
+                        <span>{{ o.name }}</span>
+                        <em [class.is-quiet]="o.count === 0">{{ o.count > 0 ? o.count : '—' }}</em>
+                      </button>
+                    </li>
+                  } @empty {
+                    <li class="world-combo__empty">No country matches “{{ countryQuery() }}”.</li>
+                  }
+                </ul>
+              }
+            </div>
+            @if (topCountries().length) {
+              <div class="kd-chips world-where__top" role="group" aria-label="Countries with the most questions">
+                @for (o of topCountries(); track o.code) {
+                  <button type="button" class="kd-chip" [attr.aria-pressed]="country() === o.code" (click)="setCountry(country() === o.code ? '' : o.code)">
+                    {{ o.name }} <em class="world-where__n">{{ o.count }}</em>
+                  </button>
+                }
+              </div>
+            }
+          </div>
+          @if (country()) {
+            <p class="world-picked">
+              <svg lucideMapPin class="kd-ic" [size]="16"></svg>
+              Questions from or for <b>{{ meta.countryName(country()) }}</b>
+              <button type="button" class="world-picked__x" aria-label="Show every country again" (click)="setCountry('')">
+                <svg lucideX [size]="15"></svg> Clear
+              </button>
+            </p>
+          }
+        </div>
         <div class="read-list__filters world-filters">
           <div class="kd-chips" role="group" aria-label="Filter questions by topic">
             <button type="button" class="kd-chip" [attr.aria-pressed]="!filterTopic()" (click)="setFilter('')">All</button>
@@ -159,8 +213,13 @@ const PAGE = 12;
           </div>
         } @else if (questions().length === 0) {
           <div class="kd-empty">
-            <p class="kd-empty__title">No questions here yet.</p>
-            <p>Be the first to ask — strangers love a good question.</p>
+            @if (country()) {
+              <p class="kd-empty__title">No questions from {{ meta.countryName(country()) }} yet.</p>
+              <p>Ask one above and it will be the first to land there, or <button type="button" class="kd-link" (click)="setCountry('')">look at every country</button>.</p>
+            } @else {
+              <p class="kd-empty__title">No questions here yet.</p>
+              <p>Be the first to ask — strangers love a good question.</p>
+            }
           </div>
         } @else {
           <div class="q-grid">
@@ -227,6 +286,25 @@ export class WorldPanelComponent implements OnInit {
   readonly filterTopic = signal('');
   readonly search = signal('');
 
+  readonly country = signal('');
+  readonly countryQuery = signal('');
+  readonly comboOpen = signal(false);
+  readonly activeIndex = signal(0);
+  private readonly countryRows = signal<CountryCount[]>([]);
+  readonly counts = computed(() => toCountMap(this.countryRows()));
+  private readonly options = computed(() => countryOptions(this.meta.metadata()?.countries ?? [], this.counts()));
+  readonly suggestions = computed(() => searchCountries(this.options(), this.countryQuery()));
+  readonly topCountries = computed(() => this.options().filter((o) => o.count > 0).slice(0, 6));
+  readonly caption = computed(() => {
+    const code = this.country();
+    if (code) return `Showing questions from ${this.meta.countryName(code)}.`;
+    const total = totalQuestions(this.counts());
+    if (total === 0) return 'Questions travel to kitchens, trams and night shifts in other countries.';
+    const places = this.counts().size;
+    return `${total} ${total === 1 ? 'question' : 'questions'} from ${places} ${places === 1 ? 'country' : 'countries'}. Spin the globe and tap a glowing one.`;
+  });
+  private readonly results = viewChild<ElementRef<HTMLElement>>('results');
+
   constructor() {
     effect(() => {
       if (this.focusAsk()) {
@@ -236,8 +314,8 @@ export class WorldPanelComponent implements OnInit {
   }
 
   async ngOnInit(): Promise<void> {
-    await this.meta.load().catch(() => null);
-    await this.load();
+    await this.meta.load().catch((err: unknown) => console.error('Could not load platform metadata', err));
+    await Promise.all([this.load(), this.loadCountries()]);
   }
 
   topicIcon(code: string) {
@@ -248,6 +326,51 @@ export class WorldPanelComponent implements OnInit {
     this.question.set(value);
     this.askError.set(null);
     if (!this.topicManual()) this.topic.set(guessTopic(value));
+  }
+
+  async loadCountries(): Promise<void> {
+    try {
+      this.countryRows.set(await this.api.countQuestionCountries());
+    } catch (err) {
+      // the globe just stays quiet; the country search and the list still work
+      console.error('Could not load question counts by country', err);
+    }
+  }
+
+  setCountry(code: string): void {
+    this.country.set(code);
+    this.countryQuery.set('');
+    this.activeIndex.set(0);
+    this.comboOpen.set(false);
+    void this.load();
+    if (code && window.matchMedia('(max-width: 900px)').matches) {
+      this.results()?.nativeElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+
+  onCountryType(value: string): void {
+    this.countryQuery.set(value);
+    this.activeIndex.set(0);
+    this.comboOpen.set(true);
+  }
+
+  moveActive(step: number, event: Event): void {
+    event.preventDefault();
+    this.comboOpen.set(true);
+    const count = this.suggestions().length;
+    if (count > 0) this.activeIndex.update((i) => (i + step + count) % count);
+  }
+
+  pickActive(event: Event): void {
+    const choice = this.suggestions()[this.activeIndex()];
+    if (!this.comboOpen() || !choice) return;
+    event.preventDefault();
+    this.setCountry(choice.code);
+  }
+
+  onComboFocusOut(event: FocusEvent): void {
+    const box = event.currentTarget as HTMLElement;
+    if (!box.contains(event.relatedTarget as Node | null)) this.comboOpen.set(false);
   }
 
   setFilter(code: string): void {
@@ -328,6 +451,7 @@ export class WorldPanelComponent implements OnInit {
         createdAt: created.createdAt,
       };
       this.questions.update((list) => [summary, ...list]);
+      if (origin) this.bumpCountry(origin);
       this.room.pin(questionItem(summary, true));
       this.toast.show({ tone: 'success', title: 'Your question is travelling', message: 'Answers will arrive in your mailbox.' });
       await this.router.navigate(['/perspectives', created.publicId]);
@@ -338,11 +462,19 @@ export class WorldPanelComponent implements OnInit {
     }
   }
 
+  private bumpCountry(code: string): void {
+    this.countryRows.update((rows) =>
+      rows.some((r) => r.country === code)
+        ? rows.map((r) => (r.country === code ? { ...r, count: r.count + 1 } : r))
+        : [...rows, { country: code, count: 1 }],
+    );
+  }
+
   open(publicId: string): void {
     void this.router.navigate(['/perspectives', publicId]);
   }
 
   private filters() {
-    return { category: this.filterTopic() || undefined, search: this.search(), limit: PAGE };
+    return { category: this.filterTopic() || undefined, country: this.country() || undefined, search: this.search(), limit: PAGE };
   }
 }

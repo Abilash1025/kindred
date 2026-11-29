@@ -20,7 +20,7 @@
       </div>
     </div>
     <div class="hero__pile">
-      <kd-gravity-pile [words]="pileWords" [total]="34" />
+      <kd-hero-rain [words]="pileWords" (browse)="openMailroom()" />
     </div>
   </section>
 
@@ -53,7 +53,7 @@
       </div>
 
       <div class="room-layout">
-        <nav class="rail" aria-label="Mailroom">
+        <nav class="rail" aria-label="Mailroom" kdReveal>
           @for (group of railGroups; track group.label) {
             <p class="rail__group" [id]="'rail-' + group.label">{{ group.label }}</p>
             <ul class="rail__list" [attr.aria-labelledby]="'rail-' + group.label">
@@ -61,11 +61,16 @@
                 <li>
                   <button
                     type="button"
-                    class="rail__item"
+                    class="rail__item rail__item--door"
+                    [attr.data-tone]="item.tone"
+                    [style.--n]="doorNo(item)"
                     [attr.aria-current]="hereId() === item.id ? 'true' : null"
                     (click)="go(item)"
                   >
-                    <span class="rail__icon"><svg [lucideIcon]="item.icon" class="kd-ic" [size]="20"></svg></span>
+                    <span class="door" aria-hidden="true">
+                      <span class="door__inside"></span>
+                      <span class="door__leaf"><svg [lucideIcon]="item.icon" class="kd-ic" [size]="19"></svg></span>
+                    </span>
                     <span class="rail__text"><b>{{ item.label }}</b><small>{{ item.hint }}</small></span>
                     @if (count(item.id) > 0) {
                       <em
@@ -109,7 +114,7 @@
 
         <div class="room-stage">
           <!-- wall -->
-          <div class="room-panel" role="region" id="panel-wall" aria-label="Wall" [hidden]="room.tab() !== 'wall'">
+          <div class="room-panel room-panel--stage" role="region" id="panel-wall" aria-label="Wall" [hidden]="room.tab() !== 'wall'">
             @if (visitedTabs().has('wall')) {
               <kd-wall-feed />
             }
@@ -118,6 +123,18 @@
           <!-- letters & kindness -->
           <div class="room-panel" role="region" id="panel-letters" [attr.aria-label]="here().label" [hidden]="room.tab() !== 'letters'">
             @if (visitedTabs().has('letters')) {
+              <div class="room-switch" role="group" [attr.aria-label]="here().label + ' views'">
+                @for (view of innerViews(); track view.id) {
+                  <button
+                    type="button"
+                    class="room-switch__btn"
+                    [attr.aria-pressed]="room.sub() === view.id"
+                    (click)="pickView(view.id)"
+                  >
+                    {{ view.label }}
+                  </button>
+                }
+              </div>
               <div class="room-sub" [hidden]="room.sub() !== 'read'">
                 @if (visitedSubs().has('read')) {
                   <kd-letters-read />

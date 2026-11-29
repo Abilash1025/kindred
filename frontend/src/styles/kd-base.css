@@ -34,7 +34,7 @@
   --shadow: 0 24px 50px -28px rgba(34, 29, 38, 0.28);
   --shadow-lg: 0 50px 90px -40px rgba(34, 29, 38, 0.35);
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --gutter: clamp(20px, 5vw, 72px);
+  --gutter: clamp(16px, 2.4vw, 40px);
   --maxw: 1240px;
   --nav-h: 84px;
   --dock-h: 0px;

@@ -21,6 +21,7 @@ import type {
   RequestKindnessResponse,
   SavedMomentsResponse,
 } from '../models/kindred.models';
+import type { CountryCount } from '../kindred/world';
 
 /** Filters plus keyset paging: pass the last item's publicId as `cursor` for the next page. */
 export interface ListFilters {
@@ -138,6 +139,11 @@ export class KindredApiService {
     return firstValueFrom(
       this.http.get<PerspectiveQuestionSummary[]>('/api/perspectives/questions', { params }),
     );
+  }
+
+  /** How many questions were asked from each country; powers the globe. */
+  countQuestionCountries() {
+    return firstValueFrom(this.http.get<CountryCount[]>('/api/perspectives/countries'));
   }
 
   createQuestion(payload: {

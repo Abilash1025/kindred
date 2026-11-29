@@ -34,9 +34,13 @@ import { RoomService } from '../../core/kindred/room.service';
 import {
   WALL_PAGE_SIZE,
   type WallItem,
+  type WallKind,
   appendUnique,
+  countWall,
+  filterWall,
   interleaveWall,
   nextCursor,
+  wallCountries,
 } from '../../core/kindred/wall';
 import { extractErrorMessage } from '../../core/interceptors/kindred-api.interceptor';
 import type { OpenKindnessRequestItem } from '../../core/models/kindred.models';
@@ -78,6 +82,28 @@ const TILTS = [-1.4, 1, -0.6, 1.6, -1.1, 0.7];
       </button>
     </div>
 
+    @if (!loading() && items().length > 0) {
+      <div class="wall-filters" role="group" aria-label="Filter the wall">
+        <div class="wall-filters__kinds">
+          @for (k of kinds; track k.id) {
+            <button type="button" class="wf-chip" [attr.aria-pressed]="kind() === k.id" (click)="setKind(k.id)">
+              {{ k.label }} <em>{{ counts()[k.id] }}</em>
+            </button>
+          }
+        </div>
+        <label class="wf-country">
+          <svg lucideEarth class="kd-ic" [size]="18"></svg>
+          <span class="wf-country__sr">Country</span>
+          <select [ngModel]="country()" (ngModelChange)="setCountry($event)">
+            <option value="">All countries</option>
+            @for (code of countries(); track code) {
+              <option [value]="code">{{ meta.countryName(code) }}</option>
+            }
+          </select>
+        </label>
+      </div>
+    }
+
     @if (loading()) {
       <div class="wall-grid" aria-busy="true" aria-label="Loading the wall">
         @for (s of skeletons; track s) {
@@ -100,15 +126,22 @@ const TILTS = [-1.4, 1, -0.6, 1.6, -1.1, 0.7];
           <svg lucidePenLine class="kd-ic" [size]="18"></svg> Pin the first one
         </button>
       </div>
+    } @else if (visible().length === 0) {
+      <div class="kd-empty">
+        <p class="kd-empty__title">Nothing on the wall matches that yet.</p>
+        <p>Try another kind of card or another country.</p>
+        <button type="button" class="kd-btn kd-btn--ghost" (click)="resetFilters()">Show everything</button>
+      </div>
     } @else {
       <div class="wall-grid">
-        @for (item of items(); track item.key; let i = $index) {
+        @for (item of visible(); track item.key + ':' + epoch(); let i = $index) {
           @switch (item.type) {
             @case ('letter') {
               <article
                 class="wall-card wall-card--letter kd-tone-{{ (i % 4) + 1 }}"
                 [class.is-pending]="item.pending"
                 [style.--tilt.deg]="tilt(i)"
+                [style.--i]="i"
               >
                 <button
                   type="button"
@@ -150,6 +183,7 @@ const TILTS = [-1.4, 1, -0.6, 1.6, -1.1, 0.7];
                 class="wall-card wall-card--question"
                 [class.is-pending]="item.pending"
                 [style.--tilt.deg]="tilt(i)"
+                [style.--i]="i"
               >
                 <button
                   type="button"
@@ -174,7 +208,8 @@ const TILTS = [-1.4, 1, -0.6, 1.6, -1.1, 0.7];
               </article>
             }
             @case ('request') {
-              <article class="wall-card wall-card--request" [class.is-pending]="item.pending" [style.--tilt.deg]="tilt(i)">
+              <article class="wall-card wall-card--request" [class.is-pending]="item.pending" [style.--tilt.deg]="tilt(i)"
+                [style.--i]="i">
                 <p class="wall-card__kind">
                   <svg lucideLifeBuoy class="kd-ic" [size]="16"></svg> Someone could use warmth
                 </p>
@@ -256,6 +291,22 @@ export class WallFeedComponent implements OnInit, AfterViewInit {
   readonly loadingMore = signal(false);
   readonly error = signal<string | null>(null);
 
+  readonly kinds: readonly { id: WallKind; label: string }[] = [
+    { id: 'all', label: 'Everything' },
+    { id: 'letter', label: 'Letters' },
+    { id: 'question', label: 'Questions' },
+    { id: 'request', label: 'Kindness' },
+  ];
+  readonly kind = signal<WallKind>('all');
+  readonly country = signal('');
+  /** Bumped on every filter change so the cards that remain replay their entrance. */
+  readonly epoch = signal(0);
+  readonly visible = computed(() => filterWall(this.items(), this.kind(), this.country()));
+  readonly counts = computed(() => countWall(this.items()));
+  readonly countries = computed(() =>
+    [...wallCountries(this.items())].sort((a, b) => this.meta.countryName(a).localeCompare(this.meta.countryName(b))),
+  );
+
   private readonly letterCursor = signal<string | null>(null);
   private readonly questionCursor = signal<string | null>(null);
   readonly hasMore = computed(() => !!this.letterCursor() || !!this.questionCursor());
@@ -333,6 +384,24 @@ export class WallFeedComponent implements OnInit, AfterViewInit {
     } finally {
       this.loadingMore.set(false);
     }
+  }
+
+  setKind(kind: WallKind): void {
+    if (kind === this.kind()) return;
+    this.kind.set(kind);
+    this.epoch.update((n) => n + 1);
+  }
+
+  setCountry(code: string): void {
+    if (code === this.country()) return;
+    this.country.set(code);
+    this.epoch.update((n) => n + 1);
+  }
+
+  resetFilters(): void {
+    this.kind.set('all');
+    this.country.set('');
+    this.epoch.update((n) => n + 1);
   }
 
   tilt(i: number): number {

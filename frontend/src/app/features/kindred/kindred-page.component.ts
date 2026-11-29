@@ -19,14 +19,13 @@ import {
   LucideDynamicIcon,
   LucideEarth,
   LucideFeather,
-  LucideGift,
   LucideHand,
   LucideHandHeart,
   LucideInbox,
   LucideKeyRound,
   LucideLayoutGrid,
+  LucideMail,
   LucideMailOpen,
-  LucidePenLine,
   LucidePin,
   LucideShieldCheck,
   LucideVenetianMask,
@@ -41,7 +40,7 @@ import { SheetComponent } from '../../shared/components/sheet.component';
 import { RevealDirective } from '../../shared/directives/reveal.directive';
 import { ComposeSheetComponent } from './compose-sheet.component';
 import { FloatingNotesComponent } from './floating-notes.component';
-import { GravityPileComponent } from './gravity-pile.component';
+import { HeroRainComponent } from './hero-rain.component';
 import { KindnessAskComponent } from './kindness-ask.component';
 import { KindnessGiveComponent } from './kindness-give.component';
 import { LetterComposerComponent } from './letter-composer.component';
@@ -50,15 +49,18 @@ import { MailboxPanelComponent } from './mailbox-panel.component';
 import { WallFeedComponent } from './wall-feed.component';
 import { WorldPanelComponent } from './world-panel.component';
 
-/** One flat list of places: the letters tab's sub-views become first-class destinations. */
-type RailId = Exclude<RoomTab, 'letters'> | LettersSub;
+/** One row per place in the side rail. Letters and kindness are one row each; their two views are switched inside the panel. */
+type RailId = 'wall' | 'world' | 'letters' | 'kindness' | 'mailbox';
 
 interface RailItem {
   id: RailId;
   label: string;
   hint: string;
   icon: LucideIconInput;
+  /** Door colour in the side rail. */
+  tone: 'wine' | 'navy' | 'blush';
   tab: RoomTab;
+  /** The panel view this row opens first. */
   sub?: LettersSub;
 }
 
@@ -67,36 +69,43 @@ interface RailGroup {
   items: readonly RailItem[];
 }
 
+interface SubView {
+  id: LettersSub;
+  label: string;
+}
+
 const RAIL_GROUPS: readonly RailGroup[] = [
   {
     label: 'Browse',
     items: [
-      { id: 'wall', label: 'Wall', hint: 'Everything, mixed', icon: LucideLayoutGrid, tab: 'wall' },
-      { id: 'world', label: 'Ask the world', hint: 'Questions for strangers', icon: LucideEarth, tab: 'world' },
+      { id: 'wall', label: 'Wall', hint: 'Everything, mixed', icon: LucideLayoutGrid, tone: 'wine', tab: 'wall' },
+      { id: 'world', label: 'Ask the world', hint: 'Questions for strangers', icon: LucideEarth, tone: 'navy', tab: 'world' },
     ],
   },
   {
-    label: 'Letters',
+    label: 'Letters & kindness',
     items: [
-      { id: 'read', label: 'Read a letter', hint: 'One written for a stranger', icon: LucideMailOpen, tab: 'letters', sub: 'read' },
-      { id: 'write', label: 'Write a letter', hint: 'To someone who needs it', icon: LucidePenLine, tab: 'letters', sub: 'write' },
-    ],
-  },
-  {
-    label: 'Kindness',
-    items: [
-      { id: 'ask', label: 'Ask for kindness', hint: 'Say what would help', icon: LucideHandHeart, tab: 'letters', sub: 'ask' },
-      { id: 'give', label: 'Give kindness', hint: 'Answer a request', icon: LucideGift, tab: 'letters', sub: 'give' },
+      { id: 'letters', label: 'Letters', hint: 'Read or write a letter', icon: LucideMail, tone: 'navy', tab: 'letters', sub: 'read' },
+      { id: 'kindness', label: 'Kindness', hint: 'Ask or give help', icon: LucideHandHeart, tone: 'wine', tab: 'letters', sub: 'ask' },
     ],
   },
   {
     label: 'You',
-    items: [{ id: 'mailbox', label: 'Mailbox', hint: 'What came back', icon: LucideInbox, tab: 'mailbox' }],
+    items: [{ id: 'mailbox', label: 'Mailbox', hint: 'What came back', icon: LucideInbox, tone: 'blush', tab: 'mailbox' }],
   },
 ];
 
+const LETTER_VIEWS: readonly SubView[] = [
+  { id: 'read', label: 'Read' },
+  { id: 'write', label: 'Write' },
+];
+const KINDNESS_VIEWS: readonly SubView[] = [
+  { id: 'ask', label: 'Ask for kindness' },
+  { id: 'give', label: 'Give kindness' },
+];
+
 const RAIL_ITEMS: readonly RailItem[] = RAIL_GROUPS.flatMap((g) => g.items);
-const QUICK_IDS: readonly RailId[] = ['write', 'give', 'mailbox'];
+const QUICK_IDS: readonly RailId[] = ['letters', 'kindness', 'mailbox'];
 
 interface PledgeDef {
   title: string;
@@ -169,7 +178,7 @@ const PILE_WORDS = [
     RevealDirective,
     SheetComponent,
     ComposeSheetComponent,
-    GravityPileComponent,
+    HeroRainComponent,
     FloatingNotesComponent,
     WallFeedComponent,
     LettersReadComponent,
@@ -216,9 +225,12 @@ export class KindredPageComponent implements AfterViewInit {
   readonly unread = computed(() => this.session.session()?.unreadNotifications ?? 0);
   readonly hereId = computed<RailId>(() => {
     const tab = this.room.tab();
-    return tab === 'letters' ? this.room.sub() : tab;
+    if (tab !== 'letters') return tab;
+    return this.room.sub() === 'ask' || this.room.sub() === 'give' ? 'kindness' : 'letters';
   });
   readonly here = computed(() => RAIL_ITEMS.find((item) => item.id === this.hereId()) ?? RAIL_ITEMS[0]);
+  /** The two views inside whichever letters/kindness row is open. */
+  readonly innerViews = computed(() => (this.hereId() === 'kindness' ? KINDNESS_VIEWS : LETTER_VIEWS));
   private readonly waiting = signal<Partial<Record<RailId, number>>>({});
 
   private readonly roomEl = viewChild.required<ElementRef<HTMLElement>>('roomSection');
@@ -244,9 +256,21 @@ export class KindredPageComponent implements AfterViewInit {
     void this.loadWaiting();
   }
 
-  /** Mailbox shows unread replies; Read and Give show how many letters and requests are waiting. */
+  /** Mailbox shows unread replies; Letters and Kindness show how many letters and requests are waiting. */
   count(id: RailId): number {
     return id === 'mailbox' ? this.unread() : (this.waiting()[id] ?? 0);
+  }
+
+  /** Switches between Read/Write (or Ask/Give) inside the open row, keeping the panel's start in view. */
+  pickView(view: LettersSub): void {
+    if (view === this.room.sub() && this.room.tab() === 'letters') return;
+    this.alignAfterNav = true;
+    this.room.go('letters', view, { replace: true });
+  }
+
+  /** Position of a row in the rail, used to stagger the doors as they appear. */
+  doorNo(item: RailItem): number {
+    return RAIL_ITEMS.indexOf(item);
   }
 
   /** Every pick — including the place you are already in — shows that section from its top. */
@@ -314,9 +338,9 @@ export class KindredPageComponent implements AfterViewInit {
       this.api.getKindnessSummary(),
     ]);
     const next: Partial<Record<RailId, number>> = {};
-    if (letters.status === 'fulfilled') next.read = letters.value.pendingStrangerLetters;
+    if (letters.status === 'fulfilled') next.letters = letters.value.pendingStrangerLetters;
     else console.warn('[kindred] rail: letter queue count unavailable', letters.reason);
-    if (kindness.status === 'fulfilled') next.give = kindness.value.openRequestsCount;
+    if (kindness.status === 'fulfilled') next.kindness = kindness.value.openRequestsCount;
     else console.warn('[kindred] rail: open kindness count unavailable', kindness.reason);
     this.waiting.set(next);
   }

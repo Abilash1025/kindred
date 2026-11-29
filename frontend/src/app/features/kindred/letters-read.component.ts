@@ -25,6 +25,16 @@ import { ToastService } from '../../core/services/toast.service';
 import { RelativeTimePipe } from '../../shared/pipes/relative-time.pipe';
 
 const PAGE = 12;
+/** How long the envelope gets to open before the letter appears, so the animation is never cut short. */
+const OPEN_MS = 1250;
+
+function pause(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function prefersReducedMotion(): boolean {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
 
 @Component({
   selector: 'kd-letters-read',
@@ -56,10 +66,33 @@ const PAGE = 12;
       </div>
 
       <div class="env-card">
-        <div class="env" aria-hidden="true">
-          <span class="env__flap"></span>
-          <span class="env__seal"><svg lucideHeart class="kd-ic" [size]="26"></svg></span>
-        </div>
+        <button
+          type="button"
+          class="lt-env"
+          [class.is-opening]="opening()"
+          [disabled]="receiving()"
+          aria-label="Open a stranger’s letter"
+          (click)="receive()"
+        >
+          <span class="lt-env__float" aria-hidden="true">
+            <span class="lt-env__glow"></span>
+            <span class="lt-env__body"></span>
+            <span class="lt-env__paper">
+              <i></i><i></i><i></i><i></i>
+              <svg lucideHeart class="kd-ic" [size]="16"></svg>
+            </span>
+            <span class="lt-env__front"></span>
+            <span class="lt-env__flap"></span>
+            <span class="lt-env__seal"><svg lucideHeart class="kd-ic" [size]="22"></svg></span>
+            <span class="lt-env__sparks">
+              @for (a of sparks; track a) {
+                <i [style.--a.deg]="a"></i>
+              }
+            </span>
+          </span>
+          <span class="lt-env__floor" aria-hidden="true"></span>
+        </button>
+        <p class="lt-env__hint" [class.is-gone]="opening()">Tap the envelope to open a letter</p>
         <p class="env-card__count">
           @if (pending() > 0) {
             <b>{{ pending() }}</b> {{ pending() === 1 ? 'letter is' : 'letters are' }} waiting for a reader
@@ -191,6 +224,8 @@ export class LettersReadComponent implements OnInit {
   readonly pending = signal(0);
   readonly receiveCategory = signal('');
   readonly receiving = signal(false);
+  readonly opening = signal(false);
+  readonly sparks = [-150, -105, -62, -20, 22, 64, 108, 152];
   readonly waiting = signal(false);
 
   readonly letters = signal<PublicLetterSummary[]>([]);
@@ -246,14 +281,19 @@ export class LettersReadComponent implements OnInit {
   }
 
   async receive(): Promise<void> {
+    if (this.receiving()) return;
     this.receiving.set(true);
+    this.opening.set(true);
     this.waiting.set(false);
     try {
-      const result = await this.api.receiveLetter({
-        category: this.receiveCategory() || undefined,
-        countryPreference: 'ANY',
-        waitIfEmpty: true,
-      });
+      const [result] = await Promise.all([
+        this.api.receiveLetter({
+          category: this.receiveCategory() || undefined,
+          countryPreference: 'ANY',
+          waitIfEmpty: true,
+        }),
+        pause(prefersReducedMotion() ? 0 : OPEN_MS),
+      ]);
       this.push.offerAfterInteraction();
       void this.loadStats();
       if (result.matched && result.letter) {
@@ -266,6 +306,7 @@ export class LettersReadComponent implements OnInit {
       this.toast.show({ tone: 'danger', title: 'Could not open the mailbag', message: extractErrorMessage(err) });
     } finally {
       this.receiving.set(false);
+      this.opening.set(false);
     }
   }
 

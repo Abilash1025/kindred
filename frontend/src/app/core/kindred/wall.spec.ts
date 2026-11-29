@@ -3,7 +3,17 @@ import type {
   PerspectiveQuestionSummary,
   PublicLetterSummary,
 } from '../models/kindred.models';
-import { appendUnique, interleaveWall, letterItem, nextCursor, questionItem } from './wall';
+import {
+  appendUnique,
+  countWall,
+  filterWall,
+  interleaveWall,
+  letterItem,
+  nextCursor,
+  questionItem,
+  requestItem,
+  wallCountries,
+} from './wall';
 
 const letter = (n: number): PublicLetterSummary => ({
   publicId: `letter-${n}`,
@@ -81,4 +91,34 @@ describe('wall helpers', () => {
     expect(nextCursor(range(2, letter), 3)).toBeNull();
     expect(nextCursor([], 3)).toBeNull();
   });
-});
+
+  describe('filters', () => {
+    const wall = [
+      letterItem({ ...letter(1), originCountry: 'PT' }),
+      letterItem({ ...letter(2), originCountry: 'JP' }),
+      questionItem({ ...question(1), originCountry: 'PT' }),
+      requestItem(request(1)),
+    ];
+
+    it('shows everything for the "all" kind and no country', () => {
+      expect(filterWall(wall, 'all', '').length).toBe(4);
+    });
+
+    it('narrows by kind', () => {
+      expect(filterWall(wall, 'letter', '').map((i) => i.key)).toEqual(['l:letter-1', 'l:letter-2']);
+      expect(filterWall(wall, 'request', '').length).toBe(1);
+    });
+
+    it('narrows by country and drops anonymous requests', () => {
+      expect(filterWall(wall, 'all', 'PT').map((i) => i.key)).toEqual(['l:letter-1', 'q:question-1']);
+    });
+
+    it('combines kind and country', () => {
+      expect(filterWall(wall, 'question', 'JP')).toEqual([]);
+    });
+
+    it('counts each kind and lists countries once', () => {
+      expect(countWall(wall)).toEqual({ all: 4, letter: 2, question: 1, request: 1 });
+      expect(wallCountries(wall)).toEqual(['PT', 'JP']);
+    });
+  });});
