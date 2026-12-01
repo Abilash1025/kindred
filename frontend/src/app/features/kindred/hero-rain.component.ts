@@ -61,11 +61,13 @@ const AREA_PER_BODY = 11000;
 const FLOW_MAX = 36;
 /** Things may start a little over the seals' edge; the seals then turn them aside. It keeps the narrow gaps usable. */
 const SEAL_OVERLAP_PX = 30;
-const FLOW_MAX_NARROW = 10;
+/** On a phone the doors are plain icons and labels with nothing to land on, so cards fall behind them and pile on the floor. */
+const FLOW_MAX_NARROW = 14;
 /** Share of the hero rain that is already lying around when the page opens, so the stage is never bare at the top. */
 const FLOW_PREFILL = 0.8;
-/** On a phone the doors leave no free side, so things pile up quickly: fewer lie around, keeping open sky for new ones to fall through. */
-const FLOW_PREFILL_NARROW = 0.45;
+/** On a phone the pile is behind the doors, so a little less lies around, keeping open sky for new ones to fall through. */
+const FLOW_PREFILL_NARROW = 0.6;
+/** Below this stage width the doors are not solid: cards fall through the whole area instead of stopping on them. */
 const FLOW_NARROW_PX = 520;
 /** The heap starts this full: that share of its cards is already lying on the floor when it scrolls into view. */
 const PREFILL = 0.78;
@@ -688,7 +690,8 @@ export class HeroRainComponent implements AfterViewInit, OnDestroy {
   /** Page elements (the door cabinet) that falling things land on, measured in the stage's own coordinates. */
   private solidBodies(field: HTMLElement): Matter.Body[] {
     const selector = this.solids();
-    if (!selector) return [];
+    // On a phone the doors are bare icons: cards fall freely behind them to the floor of the stage.
+    if (!selector || field.clientWidth < FLOW_NARROW_PX) return [];
     const origin = field.getBoundingClientRect();
     const bodies: Matter.Body[] = [];
     for (const target of this.document.querySelectorAll<HTMLElement>(selector)) {
@@ -717,7 +720,7 @@ export class HeroRainComponent implements AfterViewInit, OnDestroy {
     const lo = Math.min(nodeW / 2 + 8, w / 2);
     const hi = Math.max(w - nodeW / 2 - 8, w / 2);
     const g = this.gap;
-    // On a phone the doors take almost the whole width, so there is no free side: things fall across the full width and land on the doors.
+    // On a phone the doors are not solid: things fall across the full width, behind the doors, down to the floor.
     if (this.variant() === 'flow' && g && w >= FLOW_NARROW_PX) {
       const left: [number, number] = [lo, Math.min(hi, g.l - nodeW / 2 + SEAL_OVERLAP_PX)];
       const right: [number, number] = [Math.max(lo, g.r + nodeW / 2 - SEAL_OVERLAP_PX), hi];
