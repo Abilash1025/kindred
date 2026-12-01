@@ -61,14 +61,18 @@ const AREA_PER_BODY = 11000;
 const FLOW_MAX = 36;
 /** Things may start a little over the seals' edge; the seals then turn them aside. It keeps the narrow gaps usable. */
 const SEAL_OVERLAP_PX = 30;
+const FLOW_MAX_NARROW = 10;
 /** On a phone the doors are plain icons and labels with nothing to land on, so cards fall behind them and pile on the floor. */
-const FLOW_MAX_NARROW = 14;
+const FLOW_MAX_BARE = 14;
 /** Share of the hero rain that is already lying around when the page opens, so the stage is never bare at the top. */
 const FLOW_PREFILL = 0.8;
-/** On a phone the pile is behind the doors, so a little less lies around, keeping open sky for new ones to fall through. */
-const FLOW_PREFILL_NARROW = 0.6;
-/** Below this stage width the doors are not solid: cards fall through the whole area instead of stopping on them. */
+/** On a narrow stage the doors leave no free side, so things pile up quickly: fewer lie around, keeping open sky for new ones to fall through. */
+const FLOW_PREFILL_NARROW = 0.45;
+/** With bare doors the pile is behind them, so a little more lies around. */
+const FLOW_PREFILL_BARE = 0.6;
 const FLOW_NARROW_PX = 520;
+/** Phones, upright or sideways: the doors have no box, and cards fall through them. The same query drives the door styles in kd-home.css. */
+const BARE_DOORS_QUERY = '(max-width: 560px), (max-width: 900px) and (max-height: 520px)';
 /** The heap starts this full: that share of its cards is already lying on the floor when it scrolls into view. */
 const PREFILL = 0.78;
 /** When the wall holds few cards, each is drawn up to this much bigger so the area still looks full. */
@@ -562,7 +566,7 @@ export class HeroRainComponent implements AfterViewInit, OnDestroy {
     const el = this.field().nativeElement;
     if (this.variant() === 'flow') {
       // A light rain beside the doors: few things, so the cabinet stays the star and the copy stays readable.
-      this.maxBodies = el.clientWidth < FLOW_NARROW_PX ? FLOW_MAX_NARROW : FLOW_MAX;
+      this.maxBodies = this.bareDoors() ? FLOW_MAX_BARE : el.clientWidth < FLOW_NARROW_PX ? FLOW_MAX_NARROW : FLOW_MAX;
       return;
     }
     this.areaBodies = Math.min(this.tall() ? MAX_BODIES_TALL : MAX_BODIES, Math.max(20, Math.round((el.clientWidth * el.clientHeight) / AREA_PER_BODY)));
@@ -614,7 +618,7 @@ export class HeroRainComponent implements AfterViewInit, OnDestroy {
   private prefillFlow(): void {
     if (!this.engine) return;
     const field = this.field().nativeElement;
-    const share = field.clientWidth < FLOW_NARROW_PX ? FLOW_PREFILL_NARROW : FLOW_PREFILL;
+    const share = this.bareDoors() ? FLOW_PREFILL_BARE : field.clientWidth < FLOW_NARROW_PX ? FLOW_PREFILL_NARROW : FLOW_PREFILL;
     const need = Math.round(this.maxBodies * share) - this.items.length;
     const height = field.clientHeight;
     for (let i = 0; i < need; i++) this.drop(this.nextCard(), false, rand(30, height * 0.7), i);
@@ -687,11 +691,16 @@ export class HeroRainComponent implements AfterViewInit, OnDestroy {
       : null;
   }
 
+  /** True on phones, where the doors have no box and nothing to land on. */
+  private bareDoors(): boolean {
+    return this.document.defaultView?.matchMedia(BARE_DOORS_QUERY).matches ?? false;
+  }
+
   /** Page elements (the door cabinet) that falling things land on, measured in the stage's own coordinates. */
   private solidBodies(field: HTMLElement): Matter.Body[] {
     const selector = this.solids();
     // On a phone the doors are bare icons: cards fall freely behind them to the floor of the stage.
-    if (!selector || field.clientWidth < FLOW_NARROW_PX) return [];
+    if (!selector || this.bareDoors()) return [];
     const origin = field.getBoundingClientRect();
     const bodies: Matter.Body[] = [];
     for (const target of this.document.querySelectorAll<HTMLElement>(selector)) {
