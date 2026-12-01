@@ -61,9 +61,11 @@ const AREA_PER_BODY = 11000;
 const FLOW_MAX = 36;
 /** Things may start a little over the seals' edge; the seals then turn them aside. It keeps the narrow gaps usable. */
 const SEAL_OVERLAP_PX = 30;
-const FLOW_MAX_NARROW = 16;
+const FLOW_MAX_NARROW = 10;
 /** Share of the hero rain that is already lying around when the page opens, so the stage is never bare at the top. */
 const FLOW_PREFILL = 0.8;
+/** On a phone the doors leave no free side, so things pile up quickly: fewer lie around, keeping open sky for new ones to fall through. */
+const FLOW_PREFILL_NARROW = 0.45;
 const FLOW_NARROW_PX = 520;
 /** The heap starts this full: that share of its cards is already lying on the floor when it scrolls into view. */
 const PREFILL = 0.78;
@@ -609,8 +611,10 @@ export class HeroRainComponent implements AfterViewInit, OnDestroy {
   /** Hero rain: scatters most of the things across the stage and lets them settle, so every part of it is already full. */
   private prefillFlow(): void {
     if (!this.engine) return;
-    const need = Math.round(this.maxBodies * FLOW_PREFILL) - this.items.length;
-    const height = this.field().nativeElement.clientHeight;
+    const field = this.field().nativeElement;
+    const share = field.clientWidth < FLOW_NARROW_PX ? FLOW_PREFILL_NARROW : FLOW_PREFILL;
+    const need = Math.round(this.maxBodies * share) - this.items.length;
+    const height = field.clientHeight;
     for (let i = 0; i < need; i++) this.drop(this.nextCard(), false, rand(30, height * 0.7), i);
     this.settle();
   }
@@ -713,7 +717,8 @@ export class HeroRainComponent implements AfterViewInit, OnDestroy {
     const lo = Math.min(nodeW / 2 + 8, w / 2);
     const hi = Math.max(w - nodeW / 2 - 8, w / 2);
     const g = this.gap;
-    if (this.variant() === 'flow' && g) {
+    // On a phone the doors take almost the whole width, so there is no free side: things fall across the full width and land on the doors.
+    if (this.variant() === 'flow' && g && w >= FLOW_NARROW_PX) {
       const left: [number, number] = [lo, Math.min(hi, g.l - nodeW / 2 + SEAL_OVERLAP_PX)];
       const right: [number, number] = [Math.max(lo, g.r + nodeW / 2 - SEAL_OVERLAP_PX), hi];
       const fits = (s: [number, number]): boolean => s[1] - s[0] >= 30;

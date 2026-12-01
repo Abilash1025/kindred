@@ -4397,3 +4397,70 @@ kd-letter-journey {
   letter-spacing: 0.04em;
   color: var(--ink-soft);
 }
+
+/* --------- phones and small tablets: every window opens to (almost) the full screen --------- */
+.kd-sheet__panel:focus {
+  outline: none;
+}
+
+@media (max-width: 760px) {
+  .kd-sheet {
+    place-items: end stretch;
+    padding: 0;
+  }
+
+  .kd-sheet__panel,
+  .kd-sheet__panel--wide,
+  .kd-sheet__panel--xl {
+    width: 100%;
+    /* the full screen minus a thin strip of the page, so the window reads as a sheet that can be dragged away */
+    height: calc(100svh - max(10px, env(safe-area-inset-top)));
+    height: calc(100dvh - max(10px, env(safe-area-inset-top)));
+    min-height: 0;
+    max-height: none;
+    border-radius: 26px 26px 0 0;
+  }
+}
+
+@media (min-width: 761px) and (max-width: 1024px) {
+  .kd-sheet__panel:not(.kd-sheet__panel--xl) {
+    min-height: min(720px, calc(100svh - 48px));
+  }
+}
+
+/* --------- phones: the hero rain gets open sky above the doors, so the falling is seen from the first screen --------- */
+@media (max-width: 560px) {
+  .hero__stage {
+    padding-top: 190px;
+  }
+
+  .hero__flow .hr__bodies {
+    -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 44px);
+    mask-image: linear-gradient(180deg, transparent 0, #000 44px);
+  }
+
+  .hero__flow .hr--flow {
+    font-size: 11px;
+  }
+}
+/* --------- phones: the mailbox's four sections sit in a 2 x 2 grid, so none is cut off or hidden behind a sideways scroll --------- */
+@media (max-width: 560px) {
+  .mbx-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-radius: 28px;
+    overflow-x: visible;
+  }
+
+  .mbx-tab {
+    flex: none;
+  }
+
+  .hero__recovery {
+    min-height: 44px;
+  }
+}
+/* a long placeholder ends in an ellipsis instead of being cut mid-word on a narrow screen */
+.kd-askbar__input {
+  text-overflow: ellipsis;
+}

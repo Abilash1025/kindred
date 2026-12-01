@@ -37,10 +37,11 @@ let openSheets = 0;
         [class.kd-sheet__panel--xl]="xl()"
         role="dialog"
         aria-modal="true"
+        tabindex="-1"
         [attr.aria-label]="label()"
       >
         <span class="kd-sheet__grip" aria-hidden="true" (pointerdown)="onGripDown($event)"><span></span></span>
-        <button #closeBtn type="button" class="kd-sheet__close" aria-label="Close" (click)="requestClose()">
+        <button type="button" class="kd-sheet__close" aria-label="Close" (click)="requestClose()">
           <svg lucideX [size]="20"></svg>
         </button>
         <div #body class="kd-sheet__body">
@@ -62,7 +63,6 @@ export class SheetComponent implements OnDestroy {
 
   private readonly panel = viewChild.required<ElementRef<HTMLElement>>('panel');
   private readonly body = viewChild.required<ElementRef<HTMLElement>>('body');
-  private readonly closeBtn = viewChild.required<ElementRef<HTMLButtonElement>>('closeBtn');
 
   /** The dialog stays in the page while it plays its closing animation, so both halves of a hand-over are smooth. */
   protected readonly mounted = signal(false);
@@ -134,7 +134,8 @@ export class SheetComponent implements OnDestroy {
       this.returnFocus = active instanceof HTMLElement ? active : null;
     }
     this.body().nativeElement.scrollTop = 0;
-    queueMicrotask(() => this.closeBtn().nativeElement.focus({ preventScroll: true }));
+    // Focus the dialog itself: screen readers announce it, and touch screens do not draw a focus ring on the close button.
+    queueMicrotask(() => this.panel().nativeElement.focus({ preventScroll: true }));
   }
 
   private onClosed(): void {

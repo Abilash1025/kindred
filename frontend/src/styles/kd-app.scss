@@ -1044,12 +1044,29 @@ app-push-prompt-banner > aside {
     margin-top: 12px;
   }
 
+  // toasts sit at the bottom on phones: at the top they would cover the page header and a window's close button
   app-toast-stack .knd-toast-container {
-    top: 80px;
+    top: auto !important;
+    bottom: calc(88px + env(safe-area-inset-bottom)) !important;
     right: 12px !important;
     left: 12px;
     width: auto !important;
     max-width: none !important;
+  }
+
+  // the dismiss cross is a thumb-sized target
+  app-toast-stack .knd-toast-card button {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 40px;
+    height: 40px;
+    margin: -10px -8px 0 0;
+  }
+
+  // while a window is open the floating button is hidden, so the toast drops to the bottom edge
+  .kd-locked app-toast-stack .knd-toast-container {
+    bottom: calc(14px + env(safe-area-inset-bottom)) !important;
   }
 
   app-push-prompt-banner > aside {
