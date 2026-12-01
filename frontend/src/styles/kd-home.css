@@ -4464,3 +4464,78 @@ kd-letter-journey {
 .kd-askbar__input {
   text-overflow: ellipsis;
 }
+
+/* --------- phones, upright: headline and buttons first, then the falling words and the four doors, then the small print.
+   The rain is on the first screen even on a short phone instead of waiting below a wall of text. --------- */
+@media (max-width: 560px) and (min-height: 521px) {
+  .hero .hero__copy {
+    display: contents;
+  }
+
+  .hero .hero__copy .hero__brand {
+    order: 1;
+    font-size: clamp(64px, 24.5vw, 150px);
+  }
+
+  .hero .hero__copy .hero__title {
+    order: 2;
+    margin-top: 14px;
+    font-size: clamp(26px, 7.2vw, 34px);
+  }
+
+  .hero .hero__copy .hero__actions {
+    order: 3;
+    margin-top: 16px;
+  }
+
+  .hero .hero__stage {
+    order: 4;
+    margin-top: 0;
+    padding-top: 150px;
+  }
+
+  .hero .hero__copy .hero__line {
+    order: 5;
+    margin-top: 6px;
+    font-size: 16px;
+  }
+
+  .hero .hero__copy .hero__recovery {
+    order: 6;
+    justify-self: start;
+    margin-top: 4px;
+    margin-bottom: 18px;
+  }
+}
+
+/* --------- phones on their side: copy and rain side by side, so the rain is on the first screen --------- */
+@media (max-width: 900px) and (max-height: 520px) {
+  main .hero {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+    min-height: 0;
+    padding-top: 78px;
+  }
+
+  .hero .hero__copy {
+    display: block;
+  }
+
+  .hero .hero__copy .hero__brand {
+    font-size: clamp(56px, 21cqi, 96px);
+  }
+
+  .hero .hero__copy .hero__title {
+    margin-top: 10px;
+    font-size: clamp(22px, 6.4cqi, 30px);
+  }
+
+  .hero .hero__copy .hero__line {
+    display: none;
+  }
+
+  .hero .hero__stage {
+    margin-top: 0;
+    padding-top: 40px;
+  }
+}
