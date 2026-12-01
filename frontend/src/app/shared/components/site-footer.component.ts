@@ -1,6 +1,7 @@
 import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LucideHeart } from '@lucide/angular';
+import { DEMO_MODE } from '../../core/demo/demo-mode';
 
 /**
  * A slim footer made like a postmark: a calm plaque with the name, the links, and a round cancellation mark whose
@@ -33,8 +34,14 @@ import { LucideHeart } from '@lucide/angular';
             <svg lucideHeart class="kd-ic foot__heart" [size]="20"></svg>
           </span>
         </div>
+        @if (demo) {
+          <p class="foot__demo">Demo preview · sample letters and requests · nothing you write is saved or sent</p>
+        }
       </div>
     </footer>
   `,
 })
-export class SiteFooterComponent {}
+export class SiteFooterComponent {
+  /** The Pages build runs on sample data; the footer says so. */
+  readonly demo = DEMO_MODE;
+}

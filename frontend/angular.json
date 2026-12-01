@@ -58,6 +58,28 @@
               ],
               "outputHashing": "all"
             },
+            "pages": {
+              "baseHref": "/kindred/",
+              "budgets": [
+                {
+                  "type": "initial",
+                  "maximumWarning": "1.2MB",
+                  "maximumError": "1.6MB"
+                },
+                {
+                  "type": "anyComponentStyle",
+                  "maximumWarning": "4kB",
+                  "maximumError": "8kB"
+                }
+              ],
+              "fileReplacements": [
+                {
+                  "replace": "src/app/core/demo/demo-mode.ts",
+                  "with": "src/app/core/demo/demo-mode.pages.ts"
+                }
+              ],
+              "outputHashing": "all"
+            },
             "development": {
               "optimization": false,
               "extractLicenses": false,

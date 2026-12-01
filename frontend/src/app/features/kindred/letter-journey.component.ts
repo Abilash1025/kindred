@@ -13,7 +13,7 @@ import { type LonLat, arcAltitude, arcPoint, orthographic } from '../../core/kin
 
 gsap.registerPlugin(ScrollTrigger);
 
-const MAP_URL = '/geo/countries-110m.json';
+const MAP_URL = 'geo/countries-110m.json';
 /** The letter is written in Lisbon and opened in Manila; the reply comes back the same way. */
 const FROM: LonLat = [-9.14, 38.72];
 const TO: LonLat = [120.98, 14.6];

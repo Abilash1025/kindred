@@ -21,7 +21,7 @@ import { NUMERIC_TO_ALPHA2 } from '../../../core/kindred/country-geo';
 import { MetadataService } from '../../../core/services/metadata.service';
 import { type GlobeCountry, GlobeEngine, type GlobeHover, type GlobePalette } from './globe-engine';
 
-const MAP_URL = '/geo/countries-110m.json';
+const MAP_URL = 'geo/countries-110m.json';
 
 type CountryProps = { name?: string };
 
