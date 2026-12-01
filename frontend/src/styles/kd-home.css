@@ -4539,3 +4539,42 @@ kd-letter-journey {
     padding-top: 40px;
   }
 }
+/* --------- phones: the four doors are a 2 x 2 grid of equal, thumb-sized tiles (icon above its name) --------- */
+@media (max-width: 560px) {
+  .hero .seals {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    width: 100%;
+    max-width: 380px;
+    margin-inline: auto;
+  }
+
+  .hero .seal-row {
+    padding: 0;
+    border-radius: 28px;
+  }
+
+  .hero .seal {
+    grid-auto-flow: row;
+    justify-content: center;
+    justify-items: center;
+    align-content: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 132px;
+    padding: 12px 6px;
+    border-radius: 28px;
+    background: color-mix(in srgb, var(--surface) 72%, #fff);
+    box-shadow: inset 0 0 0 1px var(--line);
+    text-align: center;
+  }
+
+  .hero .seal__stage {
+    width: 66px;
+  }
+
+  .hero .seal__label {
+    font-size: 17px;
+    text-align: center;
+  }
+}
