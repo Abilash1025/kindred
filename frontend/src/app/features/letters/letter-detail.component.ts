@@ -5,7 +5,6 @@ import {
   LucideBookmark,
   LucideFlag,
   LucideLock,
-  LucideMessageCircle,
   LucideSend,
 } from '@lucide/angular';
 import { extractErrorMessage } from '../../core/interceptors/kindred-api.interceptor';
@@ -27,7 +26,6 @@ import { RelativeTimePipe } from '../../shared/pipes/relative-time.pipe';
     ReportBlockModalComponent,
     LucideBookmark,
     LucideFlag,
-    LucideMessageCircle,
     LucideSend,
     LucideLock,
   ],
@@ -103,18 +101,6 @@ import { RelativeTimePipe } from '../../shared/pipes/relative-time.pipe';
 
           <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 pt-3 border-top" style="border-color: var(--knd-border) !important;">
             <span class="knd-handwritten">Sent {{ item.createdAt | relativeTime }}</span>
-
-            @if (!item.isOwn && (item.visibility === 'PUBLIC' || item.isDeliveredToMe)) {
-              <button
-                type="button"
-                class="btn btn-sm knd-btn-plum d-inline-flex align-items-center gap-1"
-                [disabled]="inviting()"
-                (click)="inviteConversation()"
-              >
-                <svg lucideMessageCircle [size]="15"></svg>
-                <span>Invite to private conversation</span>
-              </button>
-            }
           </div>
         </article>
 
@@ -149,15 +135,6 @@ import { RelativeTimePipe } from '../../shared/pipes/relative-time.pipe';
                     </div>
 
                     <div class="d-flex align-items-center gap-2">
-                      @if (!reply.isOwn && item.isOwn) {
-                        <button
-                          type="button"
-                          class="btn btn-sm knd-btn-outline-plum py-1 px-2"
-                          (click)="inviteConversation(reply.publicId)"
-                        >
-                          Invite to chat
-                        </button>
-                      }
                       @if (!reply.isOwn) {
                         <button
                           type="button"
@@ -236,7 +213,6 @@ export class LetterDetailComponent implements OnInit {
 
   readonly replyText = signal('');
   readonly replying = signal(false);
-  readonly inviting = signal(false);
 
   readonly safetyOpen = signal(false);
   readonly safetyTargetType = signal<ReportTargetType>('LETTER');
@@ -323,36 +299,6 @@ export class LetterDetailComponent implements OnInit {
       });
     } finally {
       this.replying.set(false);
-    }
-  }
-
-  async inviteConversation(replyPublicId?: string): Promise<void> {
-    const current = this.letter();
-    if (!current) return;
-
-    this.inviting.set(true);
-    try {
-      const res = await this.api.requestConversation({
-        sourceType: 'LETTER',
-        sourcePublicId: current.publicId,
-        targetItemPublicId: replyPublicId,
-      });
-      this.push.offerAfterInteraction();
-      this.toast.show({
-        tone: 'success',
-        title: res.alreadyExists ? 'Conversation already exists' : 'Private invitation sent',
-        message: 'Live messages unlock once the other person consents.',
-        actionLabel: 'Open Inbox',
-        actionPath: `/inbox?conversation=${res.publicId}`,
-      });
-    } catch (err) {
-      this.toast.show({
-        tone: 'danger',
-        title: 'Could not send invitation',
-        message: extractErrorMessage(err),
-      });
-    } finally {
-      this.inviting.set(false);
     }
   }
 

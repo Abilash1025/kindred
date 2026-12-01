@@ -1,93 +1,109 @@
 import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { LucideBan, LucideFlag, LucideLock, LucideShieldCheck } from '@lucide/angular';
+import {
+  LucideBan,
+  LucideFlag,
+  LucideHeartHandshake,
+  LucideKeyRound,
+  LucideLock,
+  LucideScanSearch,
+  LucideShieldCheck,
+  LucideVenetianMask,
+} from '@lucide/angular';
 
+/** The safety promises in plain words, and where to go if someone needs help right now. */
 @Component({
   selector: 'app-safety-centre',
   standalone: true,
-  imports: [RouterLink, LucideShieldCheck, LucideFlag, LucideBan, LucideLock],
+  imports: [
+    RouterLink,
+    LucideBan,
+    LucideFlag,
+    LucideHeartHandshake,
+    LucideKeyRound,
+    LucideLock,
+    LucideScanSearch,
+    LucideShieldCheck,
+    LucideVenetianMask,
+  ],
   template: `
-    <div class="container py-5" style="max-width: 56rem;">
-      <div class="knd-eyebrow mb-2">Safety Centre</div>
-      <h1 class="display-6 fw-bold mb-3">Keeping Kindred gentle, honest, and safe</h1>
-      <p class="lead knd-muted mb-5">
-        Anonymity should feel liberating—never reckless. Kindred combines clear community boundaries,
-        instant user controls, and server-side moderation without turning into surveillance.
-      </p>
-
-      <div class="row g-4 mb-5">
-        <div class="col-md-6">
-          <div class="knd-card p-4 h-100">
-            <div class="knd-badge-plum mb-3">
-              <svg lucideShieldCheck [size]="15"></svg>
-              <span>Mutual consent first</span>
-            </div>
-            <h2 class="h5 fw-bold">No unsolicited private DMs</h2>
-            <p class="small knd-muted mb-0">
-              Private live conversations only begin when both people explicitly accept an invitation.
-              Either person can close a conversation permanently at any moment.
-            </p>
-          </div>
+    <div class="info">
+      <header class="info__hero">
+        <span class="info__mark"><svg lucideShieldCheck class="kd-ic" [size]="30"></svg></span>
+        <div>
+          <p class="info__eyebrow">Safety centre</p>
+          <h1 class="info__title">Gentle, honest, and <em>safe.</em></h1>
+          <p class="info__lede">
+            Being anonymous should feel freeing, never reckless. Kindred pairs clear boundaries with tools that are always
+            one tap away, and checks every word before a stranger reads it.
+          </p>
         </div>
+      </header>
 
-        <div class="col-md-6">
-          <div class="knd-card p-4 h-100">
-            <div class="knd-badge-teal mb-3">
-              <svg lucideBan [size]="15"></svg>
-              <span>One-tap blocking</span>
-            </div>
-            <h2 class="h5 fw-bold">Block without exposing identities</h2>
-            <p class="small knd-muted mb-0">
-              Blocking happens silently by content reference. The blocked participant can no longer
-              deliver letters, kindness notes, or conversation messages to your session.
-            </p>
-          </div>
-        </div>
-
-        <div class="col-md-6">
-          <div class="knd-card p-4 h-100">
-            <div class="knd-badge-orange mb-3">
-              <svg lucideFlag [size]="15"></svg>
-              <span>Community reporting</span>
-            </div>
-            <h2 class="h5 fw-bold">Automatic escalation protection</h2>
-            <p class="small knd-muted mb-0">
-              Any public letter, reply, kindness note, or answer can be reported. Content crossing
-              our community report threshold is automatically hidden from public feeds pending review.
-            </p>
-          </div>
-        </div>
-
-        <div class="col-md-6">
-          <div class="knd-card p-4 h-100">
-            <div class="knd-badge-plum mb-3">
-              <svg lucideLock [size]="15"></svg>
-              <span>Spam &amp; PII protection</span>
-            </div>
-            <h2 class="h5 fw-bold">Protect your real-world privacy</h2>
-            <p class="small knd-muted mb-0">
-              Do not share full names, addresses, phone numbers, social handles, or financial requests.
-              Automated filters block severe abuse and flag promotional spam links.
-            </p>
-          </div>
-        </div>
+      <div class="info__grid info__grid--3">
+        <section class="info-card">
+          <span class="info-card__icon"><svg lucideVenetianMask class="kd-ic" [size]="22"></svg></span>
+          <h2 class="info-card__title">Nobody can find you</h2>
+          <p class="info-card__fine">
+            No names, emails or phone numbers are ever asked for. Strangers see a country at most, and only because you
+            chose to show it.
+          </p>
+        </section>
+        <section class="info-card">
+          <span class="info-card__icon"><svg lucideScanSearch class="kd-ic" [size]="22"></svg></span>
+          <h2 class="info-card__title">Every word is checked</h2>
+          <p class="info-card__fine">
+            Letters, notes, questions and replies are screened for abuse and spam before they travel. Anything unclear is
+            held for a person to read.
+          </p>
+        </section>
+        <section class="info-card">
+          <span class="info-card__icon"><svg lucideLock class="kd-ic" [size]="22"></svg></span>
+          <h2 class="info-card__title">Replies stay private</h2>
+          <p class="info-card__fine">
+            There are no direct messages. A reply to something you sent lands only in your own mailbox, and no one sees
+            your name, number or address.
+          </p>
+        </section>
+        <section class="info-card">
+          <span class="info-card__icon"><svg lucideBan class="kd-ic" [size]="22"></svg></span>
+          <h2 class="info-card__title">Block with one tap</h2>
+          <p class="info-card__fine">
+            Block a stranger from any reply. They can no longer send you letters, kindness notes or replies, and they are
+            never told. You can undo it any time under Recovery key.
+          </p>
+        </section>
+        <section class="info-card">
+          <span class="info-card__icon"><svg lucideFlag class="kd-ic" [size]="22"></svg></span>
+          <h2 class="info-card__title">Report what is wrong</h2>
+          <p class="info-card__fine">
+            Any public letter, reply, kindness note or answer can be reported. Once enough people report something it is
+            hidden from the wall until a moderator has looked at it.
+          </p>
+        </section>
+        <section class="info-card">
+          <span class="info-card__icon"><svg lucideHeartHandshake class="kd-ic" [size]="22"></svg></span>
+          <h2 class="info-card__title">Please keep it kind</h2>
+          <p class="info-card__fine">
+            Don’t share full names, addresses, phone numbers, social handles or money requests. Harsh or hateful words are
+            stopped before they send.
+          </p>
+        </section>
       </div>
 
-      <div class="knd-card knd-bg-warm p-4 p-lg-5 border-0">
-        <h2 class="h5 fw-bold mb-2">If you or someone you know is in immediate distress</h2>
-        <p class="small knd-muted mb-3">
-          Kindred is a peer human connection space, not an emergency or clinical service. If you
-          feel overwhelmed or unsafe, please reach out to a local crisis helpline or visit
-          <a href="https://findahelpline.com" target="_blank" rel="noopener noreferrer" style="color: var(--knd-plum);">
-            findahelpline.com
-          </a>
-          to connect immediately with free, confidential support in your country.
+      <section class="info-help">
+        <h2 class="info-help__title">If you or someone you know is in immediate distress</h2>
+        <p class="info-card__fine">
+          Kindred is a place for kind words between strangers, not an emergency or clinical service. If you feel
+          overwhelmed or unsafe, please contact a local crisis line, or visit
+          <a href="https://findahelpline.com" target="_blank" rel="noopener noreferrer">findahelpline.com</a> for free,
+          confidential support in your country.
         </p>
-        <div class="d-flex flex-wrap gap-2">
-          <a routerLink="/session-recovery" class="btn btn-sm knd-btn-plum">Manage my blocks &amp; session</a>
-          <a routerLink="/privacy" class="btn btn-sm knd-btn-outline-plum">Read Privacy Policy</a>
+        <div class="info__acts">
+          <a routerLink="/session-recovery" class="kd-btn kd-btn--primary"><svg lucideKeyRound class="kd-ic" [size]="18"></svg> Manage blocks &amp; recovery key</a>
+          <a routerLink="/privacy" class="kd-btn kd-btn--ghost">Read the privacy page</a>
         </div>
-      </div>
+      </section>
     </div>
   `,
 })

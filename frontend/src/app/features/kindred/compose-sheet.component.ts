@@ -29,8 +29,8 @@ import type { CategoryOption } from '../../core/models/kindred.models';
 import { KindredApiService } from '../../core/services/kindred-api.service';
 import { MetadataService } from '../../core/services/metadata.service';
 import { PushService } from '../../core/services/push.service';
-import { SessionService } from '../../core/services/session.service';
 import { ToastService } from '../../core/services/toast.service';
+import { CountryPickerComponent } from '../../shared/components/country-picker.component';
 import { SheetComponent } from '../../shared/components/sheet.component';
 
 const PROMPTS = [
@@ -50,21 +50,29 @@ const KIND_ICONS: Readonly<Record<ComposeKind, LucideIconInput>> = {
 @Component({
   selector: 'kd-compose-sheet',
   standalone: true,
-  imports: [FormsModule, SheetComponent, LucideDynamicIcon, LucideFeather, LucidePin],
+  imports: [FormsModule, CountryPickerComponent, SheetComponent, LucideDynamicIcon, LucideFeather, LucidePin],
   template: `
     <kd-sheet [open]="room.composeOpen()" label="Say something kind" (closed)="room.closeCompose()">
-      <div class="wall-box">
-        <p class="kd-read__meta"><svg lucideFeather class="kd-ic" [size]="16"></svg> Anonymous · checked gently before it travels</p>
-        <h2 class="kd-read__title">What’s on your heart?</h2>
-        <textarea
-          class="kd-paper-input wall-box__text"
-          rows="5"
-          aria-label="What you’d like to say"
-          [maxlength]="maxLength()"
-          [placeholder]="placeholder()"
-          [ngModel]="text()"
-          (ngModelChange)="onType($event)"
-        ></textarea>
+      <div class="wall-box cs">
+        <header class="cs-head">
+          <span class="cs-head__mark" aria-hidden="true"><svg lucideFeather class="kd-ic" [size]="22"></svg></span>
+          <div>
+            <h2 class="cs-head__title">Say something kind</h2>
+            <p class="cs-head__sub">Anonymous · checked gently before it travels</p>
+          </div>
+        </header>
+        <div class="cs-field">
+          <textarea
+            class="kd-paper-input wall-box__text"
+            rows="4"
+            aria-label="What you’d like to say"
+            [maxlength]="maxLength()"
+            [placeholder]="placeholder()"
+            [ngModel]="text()"
+            (ngModelChange)="onType($event)"
+          ></textarea>
+          <span class="cs-count" [class.is-near]="text().length > maxLength() * 0.9">{{ text().length }} / {{ maxLength() }}</span>
+        </div>
         <p class="wall-box__label">
           Send it as
           @if (guessed()) {
@@ -97,12 +105,27 @@ const KIND_ICONS: Readonly<Record<ComposeKind, LucideIconInput>> = {
           </div>
         }
 
+        @if (needsCountry()) {
+          <p class="wall-box__label">Where are you writing from? <small>(strangers see only the country)</small></p>
+          <kd-country-picker
+            label="Your country"
+            placeholder="Your country…"
+            [required]="true"
+            [remember]="true"
+            [invalid]="originMissing()"
+            [value]="origin()"
+            (valueChange)="setOrigin($event)"
+          />
+        }
+
         @if (error()) {
           <p class="kd-hint" role="alert">{{ error() }}</p>
         }
-        <button type="button" class="kd-btn kd-btn--primary kd-btn--big" [disabled]="sending()" (click)="send()">
-          <svg lucidePin class="kd-ic" [size]="19"></svg> {{ sending() ? 'Sending…' : sendLabel() }}
-        </button>
+        <div class="cs-send">
+          <button type="button" class="kd-btn kd-btn--primary kd-btn--big" [disabled]="sending()" (click)="send()">
+            <svg lucidePin class="kd-ic" [size]="19"></svg> {{ sending() ? 'Sending…' : sendLabel() }}
+          </button>
+        </div>
       </div>
     </kd-sheet>
   `,
@@ -111,7 +134,6 @@ export class ComposeSheetComponent {
   private readonly api = inject(KindredApiService);
   private readonly toast = inject(ToastService);
   private readonly push = inject(PushService);
-  private readonly session = inject(SessionService);
   readonly meta = inject(MetadataService);
   readonly room = inject(RoomService);
 
@@ -122,9 +144,13 @@ export class ComposeSheetComponent {
   readonly picked = signal<string | null>(null);
   readonly topicManual = signal(false);
   readonly sending = signal(false);
+  /** Letters and questions carry the writer's country, so it is asked (once, then remembered). */
+  readonly origin = signal('');
+  readonly originMissing = signal(false);
   readonly error = signal<string | null>(null);
   private readonly promptIndex = signal(0);
 
+  readonly needsCountry = computed(() => this.kind() === 'letter' || this.kind() === 'question');
   readonly guessed = computed(() => !this.manual() && this.text().trim().length > 0);
   readonly placeholder = computed(() => PROMPTS[this.promptIndex() % PROMPTS.length]);
   readonly maxLength = computed(() => {
@@ -254,6 +280,12 @@ export class ComposeSheetComponent {
     this.picked.set(kind === 'question' ? guessTopic(this.text()) : null);
   }
 
+  setOrigin(code: string): void {
+    this.origin.set(code);
+    this.originMissing.set(false);
+    this.error.set(null);
+  }
+
   pick(code: string): void {
     this.picked.set(code);
     this.error.set(null);
@@ -266,6 +298,11 @@ export class ComposeSheetComponent {
     const problem = validateCompose(kind, text, this.picked());
     if (problem) {
       this.error.set(problem);
+      return;
+    }
+    if (this.needsCountry() && !this.origin()) {
+      this.originMissing.set(true);
+      this.error.set('Choose your country first — strangers see where your words come from.');
       return;
     }
     this.sending.set(true);
@@ -282,7 +319,7 @@ export class ComposeSheetComponent {
   }
 
   private async submit(kind: ComposeKind, text: string): Promise<void> {
-    const origin = this.session.session()?.preferredRegion ?? undefined;
+    const origin = this.origin() || undefined;
     switch (kind) {
       case 'note': {
         const res = await this.api.giveKindness({ category: 'GENERAL_ENCOURAGEMENT', content: text });
@@ -329,7 +366,7 @@ export class ComposeSheetComponent {
             true,
           ),
         );
-        this.toast.show({ tone: 'success', title: 'Pinned to the wall', message: 'Replies arrive privately in your mailbox.' });
+        this.toast.show({ tone: 'success', title: `Pinned to the wall from ${this.meta.countryName(origin)}`, message: 'Replies arrive privately in your mailbox.' });
         this.showOnWall();
         return;
       }
@@ -376,7 +413,7 @@ export class ComposeSheetComponent {
             true,
           ),
         );
-        this.toast.show({ tone: 'success', title: 'Your question is travelling', message: 'Answers will arrive in your mailbox.' });
+        this.toast.show({ tone: 'success', title: `Your question is travelling from ${this.meta.countryName(origin)}`, message: 'Answers will arrive in your mailbox.' });
         this.showOnWall();
         return;
       }

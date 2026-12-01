@@ -297,7 +297,6 @@ export class LettersReadComponent implements OnInit {
       this.push.offerAfterInteraction();
       void this.loadStats();
       if (result.matched && result.letter) {
-        this.toast.show({ tone: 'success', title: 'A stranger’s letter arrived', message: result.letter.title });
         await this.router.navigate(['/letters', result.letter.publicId]);
       } else {
         this.waiting.set(true);

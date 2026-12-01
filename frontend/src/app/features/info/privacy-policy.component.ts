@@ -1,67 +1,74 @@
 import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { LucideArchive, LucideBell, LucideCookie, LucideEyeOff, LucideKeyRound, LucideLockKeyhole } from '@lucide/angular';
 
+/** What Kindred keeps, what it never asks for, and how long it keeps it. */
 @Component({
   selector: 'app-privacy-policy',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, LucideArchive, LucideBell, LucideCookie, LucideEyeOff, LucideKeyRound, LucideLockKeyhole],
   template: `
-    <div class="container py-5" style="max-width: 54rem;">
-      <div class="knd-eyebrow mb-2">Privacy Policy</div>
-      <h1 class="display-6 fw-bold mb-3">Designed for true signup-free anonymity</h1>
-      <p class="lead knd-muted mb-4">
-        Kindred collects the minimum technical state needed to deliver letters, match kindness, and
-        maintain your anonymous inbox—without asking who you are.
-      </p>
+    <div class="info">
+      <header class="info__hero">
+        <span class="info__mark"><svg lucideLockKeyhole class="kd-ic" [size]="30"></svg></span>
+        <div>
+          <p class="info__eyebrow">Privacy</p>
+          <h1 class="info__title">Made to work with <em>no sign-up.</em></h1>
+          <p class="info__lede">
+            Kindred keeps only what it needs to deliver your letters, match kindness and hold your mailbox, and it never
+            asks who you are.
+          </p>
+        </div>
+      </header>
 
-      <div class="d-flex flex-column gap-4">
-        <section class="knd-card p-4">
-          <h2 class="h5 fw-bold">1. What we do not collect</h2>
-          <p class="small knd-muted mb-0">
-            Kindred never asks for your name, email address, phone number, password, social media
-            account, or real-time GPS location. Any country or region label you display on a letter
-            or question is completely optional and chosen manually by you.
+      <div class="info__grid">
+        <section class="info-card">
+          <span class="info-card__icon"><svg lucideEyeOff class="kd-ic" [size]="22"></svg></span>
+          <h2 class="info-card__title">What we never ask for</h2>
+          <p class="info-card__fine">
+            Your name, email address, phone number, password, social accounts or location. The country shown on a letter
+            or question is the one you choose to pick; nothing is read from your device.
           </p>
         </section>
-
-        <section class="knd-card p-4">
-          <h2 class="h5 fw-bold">2. Anonymous session cookies &amp; CSRF protection</h2>
-          <p class="small knd-muted mb-0">
-            Your anonymous identity is maintained using a server-managed random session token stored
-            in an <code>HttpOnly</code> cookie (plus a separate CSRF verification token). The raw
-            session token is never stored in plain text in our database—only its cryptographic HMAC
-            hash is persisted.
+        <section class="info-card">
+          <span class="info-card__icon"><svg lucideCookie class="kd-ic" [size]="22"></svg></span>
+          <h2 class="info-card__title">An anonymous session, not an account</h2>
+          <p class="info-card__fine">
+            A random token in a secure, <code>HttpOnly</code> cookie (with a separate check against forged requests) is
+            what links your browser to your mailbox. The token itself is never stored, only a one-way fingerprint of it.
           </p>
         </section>
-
-        <section class="knd-card p-4">
-          <h2 class="h5 fw-bold">3. Recovery codes &amp; clearing browser data</h2>
-          <p class="small knd-muted mb-0">
-            Because Kindred holds no email address, clearing your browser cookies without generating
-            a recovery code can permanently sever access to your anonymous inbox and saved moments.
-            When you create a recovery code, only its cryptographic hash is stored in MySQL; the
-            plain code is shown to you once and is single-use upon restoration.
+        <section class="info-card">
+          <span class="info-card__icon"><svg lucideKeyRound class="kd-ic" [size]="22"></svg></span>
+          <h2 class="info-card__title">Recovery keys</h2>
+          <p class="info-card__fine">
+            Without an email, clearing your browser data can cut you off from your mailbox. A recovery key brings it back.
+            We store only its fingerprint; the key is shown to you once and works once.
+            <a routerLink="/session-recovery">How the recovery key works</a>.
           </p>
         </section>
-
-        <section class="knd-card p-4">
-          <h2 class="h5 fw-bold">4. Optional Web Push subscriptions</h2>
-          <p class="small knd-muted mb-0">
-            Browser push notifications are entirely opt-in and only offered after a meaningful
-            action. Push endpoint credentials can be revoked at any time from your browser or from
-            the <a routerLink="/session-recovery" style="color: var(--knd-plum);">Session Recovery</a> page.
+        <section class="info-card">
+          <span class="info-card__icon"><svg lucideBell class="kd-ic" [size]="22"></svg></span>
+          <h2 class="info-card__title">Alerts are your choice</h2>
+          <p class="info-card__fine">
+            Browser notifications are off until you turn them on, and are only offered after something meaningful, such as
+            sending a letter. Turn them off any time from your browser or the recovery key page.
           </p>
         </section>
-
-        <section class="knd-card p-4">
-          <h2 class="h5 fw-bold">5. Retention &amp; safety records</h2>
-          <p class="small knd-muted mb-0">
-            Moderation audit records carry bounded retention windows and are purged automatically
-            when expired. Private letters, replies, and mutual-consent conversations are strictly
-            scoped so only their authorized participants can ever retrieve them.
+        <section class="info-card info-card--wide">
+          <span class="info-card__icon"><svg lucideArchive class="kd-ic" [size]="22"></svg></span>
+          <h2 class="info-card__title">Safety records and how long we keep them</h2>
+          <p class="info-card__fine">
+            Moderation records are kept for a limited time and then deleted automatically. Private letters and replies are
+            scoped so that only the people they were written for can ever open them.
           </p>
         </section>
       </div>
+
+      <p class="info__foot">
+        Questions about any of this? Read the <a routerLink="/safety">safety centre</a> or learn
+        <a routerLink="/about">what Kindred is for</a>.
+      </p>
     </div>
   `,
 })

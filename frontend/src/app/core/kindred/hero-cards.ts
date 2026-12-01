@@ -1,13 +1,67 @@
+import { assertNever } from './room';
+
 /** One thing that can fall in the hero: a real wall card, a short kind word, or a decorative envelope. */
 export type HeroCard =
-  | { kind: 'letter'; id: string; title: string; excerpt: string; body: string; stamp: string; place: string }
-  | { kind: 'question'; id: string; title: string; answers: number; place: string }
-  | { kind: 'request'; id: string; note: string; label: string }
+  | { kind: 'letter'; id: string; title: string; excerpt: string; body: string; stamp: string; place: string; country: string | null }
+  | { kind: 'question'; id: string; title: string; answers: number; place: string; country: string | null }
+  | { kind: 'request'; id: string; note: string; label: string; category: string; promptNote: string | null }
   | { kind: 'word'; id: string; text: string }
   | { kind: 'bubble'; id: string };
 
 export function isRealCard(card: HeroCard): boolean {
   return card.kind === 'letter' || card.kind === 'question' || card.kind === 'request';
+}
+
+/** What the filter above the wall heap can pick. */
+export type HeroKind = 'all' | 'letter' | 'question' | 'request';
+
+/**
+ * Keeps the real cards that match the filter. Kindness requests are not tied to a country,
+ * so choosing a country leaves them out.
+ */
+export function filterHeroCards(cards: readonly HeroCard[], kind: HeroKind, country: string, query = ''): HeroCard[] {
+  const words = searchWords(query);
+  return cards.filter((card) => {
+    if (!isRealCard(card)) return false;
+    if (kind !== 'all' && card.kind !== kind) return false;
+    if (!matchesWords(card, words)) return false;
+    if (!country) return true;
+    return (card.kind === 'letter' || card.kind === 'question') && card.country === country;
+  });
+}
+
+/** What a visitor typed, as lower-case words; a card matches when every word is somewhere in its text. */
+export function searchWords(query: string): string[] {
+  return query.toLowerCase().split(/\s+/).filter(Boolean);
+}
+
+/** All the text a visitor can read on a card. */
+function cardText(card: HeroCard): string {
+  switch (card.kind) {
+    case 'letter':
+      return `${card.title} ${card.body} ${card.stamp} ${card.place}`;
+    case 'question':
+      return `${card.title} ${card.place}`;
+    case 'request':
+      return `${card.note} ${card.label}`;
+    case 'word':
+      return card.text;
+    case 'bubble':
+      return '';
+    default:
+      return assertNever(card);
+  }
+}
+
+function matchesWords(card: HeroCard, words: readonly string[]): boolean {
+  if (words.length === 0) return true;
+  const text = cardText(card).toLowerCase();
+  return words.every((word) => text.includes(word));
+}
+
+/** With no filter the real cards are mixed with kind words; with one, only the matching cards fall. */
+export function buildHeroQueue(real: readonly HeroCard[], words: readonly HeroCard[], filtered: boolean): HeroCard[] {
+  return filtered ? [...real] : mixHeroQueue(real, words);
 }
 
 /**

@@ -6,16 +6,16 @@ import {
   ElementRef,
   NgZone,
   OnDestroy,
+  effect,
   inject,
   input,
-  output,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import {
-  LucideArrowDown,
   LucideArrowRight,
   LucideEarth,
   LucideHandHeart,
@@ -28,18 +28,22 @@ import {
 import Matter from 'matter-js';
 import {
   type HeroCard,
+  type HeroKind,
   type Surprise,
+  buildHeroQueue,
   clip,
+  filterHeroCards,
+  searchWords,
   isRealCard,
-  mixHeroQueue,
   pickSurprise,
   shuffled,
   trimPartialWord,
 } from '../../core/kindred/hero-cards';
-import { KINDNESS_HINTS } from '../../core/kindred/icons';
 import { assertNever } from '../../core/kindred/room';
 import { RoomService } from '../../core/kindred/room.service';
 import { iconSvg } from '../../core/kindred/svg-icon';
+import { letterToCard, questionToCard, requestToCard } from '../../core/kindred/wall-cards';
+import type { OpenKindnessRequestItem, PerspectiveQuestionSummary, PublicLetterSummary } from '../../core/models/kindred.models';
 import type { WallItem } from '../../core/kindred/wall';
 import { KindredApiService } from '../../core/services/kindred-api.service';
 import { MetadataService } from '../../core/services/metadata.service';
@@ -49,8 +53,22 @@ const { Engine, Bodies, Body, Composite, Mouse, MouseConstraint, Sleeping, Event
 /** Physics always advances in equal steps, so the motion is the same on a 60 Hz and a 144 Hz screen. */
 const STEP_MS = 1000 / 60;
 const MAX_REAL = 40;
+const MAX_REAL_TALL = 100;
+const MAX_BODIES = 64;
+const MAX_BODIES_TALL = 120;
 /** Rough area one falling thing takes up (cards and words together, with gaps), used to size the heap to the stage. */
 const AREA_PER_BODY = 11000;
+const FLOW_MAX = 36;
+/** Things may start a little over the seals' edge; the seals then turn them aside. It keeps the narrow gaps usable. */
+const SEAL_OVERLAP_PX = 30;
+const FLOW_MAX_NARROW = 16;
+/** Share of the hero rain that is already lying around when the page opens, so the stage is never bare at the top. */
+const FLOW_PREFILL = 0.8;
+const FLOW_NARROW_PX = 520;
+/** The heap starts this full: that share of its cards is already lying on the floor when it scrolls into view. */
+const PREFILL = 0.78;
+/** When the wall holds few cards, each is drawn up to this much bigger so the area still looks full. */
+const MAX_CARD_SCALE = 1.45;
 const TAP_SLOP_PX = 8;
 const TAP_MAX_MS = 500;
 
@@ -70,43 +88,47 @@ interface RainItem {
 @Component({
   selector: 'kd-hero-rain',
   standalone: true,
-  imports: [LucideArrowDown, LucideArrowRight, LucidePlus, LucideRefreshCw, LucideX],
+  imports: [LucideArrowRight, LucidePlus, LucideRefreshCw, LucideX],
   host: { '(document:keydown.escape)': 'closeSurprise()' },
   template: `
-    <div class="hr" #field>
+    <div class="hr" [class.hr--flow]="variant() === 'flow'" #field>
       <div class="hr__bodies" #layer aria-hidden="true"></div>
-      <div class="hr__top">
-        <button class="hr__word" type="button" (click)="dropWord()">
-          <svg lucidePlus class="kd-ic" [size]="17"></svg> Drop a kind word
-        </button>
-      </div>
-      <!-- the falling cards are for the eyes; this list is the same content for keyboards and screen readers -->
-      <ul class="hr__sr" aria-label="Letters, questions and requests on the wall">
-        @for (card of realCards(); track card.id) {
+      @if (variant() === 'heap') {
+        <div class="hr__top">
+          <button class="hr__word" type="button" (click)="dropWord()">
+            <svg lucidePlus class="kd-ic" [size]="17"></svg> Drop a kind word
+          </button>
+        </div>
+        <!-- the falling cards are for the eyes; this list is the same content for keyboards and screen readers -->
+        <ul class="hr__sr" aria-label="Letters, questions and requests on the wall">
+          @for (card of realCards(); track card.id) {
+            <li>
+              <button type="button" (click)="open(card)">{{ describe(card) }}</button>
+            </li>
+          }
           <li>
-            <button type="button" (click)="open(card)">{{ describe(card) }}</button>
+            <button type="button" (click)="surpriseMe()">Open a surprise envelope</button>
           </li>
-        }
-        <li>
-          <button type="button" (click)="surpriseMe()">Open a surprise envelope</button>
-        </li>
-      </ul>
+        </ul>
+      }
+      <ng-content />
     </div>
-    <div class="hr__bar">
-      <button class="hr__browse" type="button" (click)="browse.emit()">
-        Browse all letters in the mailroom <svg lucideArrowDown class="kd-ic" [size]="18"></svg>
-      </button>
-      <p class="hr__live">
-        <i aria-hidden="true"></i>
-        @if (status() === 'ready') {
-          Real words from real strangers · tap a card or an envelope
-        } @else if (status() === 'loading') {
-          Gathering the latest letters…
-        } @else {
-          The wall is quiet right now · kind words keep falling
-        }
-      </p>
-    </div>
+    @if (variant() === 'heap') {
+      <div class="hr__bar">
+        <p class="hr__live">
+          <i aria-hidden="true"></i>
+          @if (status() === 'ready') {
+            Real words from real strangers · tap a card or an envelope
+          } @else if (status() === 'loading') {
+            Gathering the latest letters…
+          } @else if (status() === 'empty') {
+            Nothing like that on the wall yet · try other words or another filter
+          } @else {
+            The wall is quiet right now · kind words keep falling
+          }
+        </p>
+      </div>
+    }
 
     @if (surprise(); as s) {
       <div class="hr-reveal" role="dialog" aria-modal="true" aria-label="A surprise message" (click)="closeSurprise()">
@@ -150,10 +172,23 @@ export class HeroRainComponent implements AfterViewInit, OnDestroy {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly words = input.required<readonly string[]>();
-  /** The visitor asked to see the whole mailroom (the button under the rain). */
-  readonly browse = output<void>();
+  /**
+   * 'heap' fills a wide stage and piles up on the floor; 'flow' is the lighter rain beside the hero doors,
+   * which lands on whatever matches `solids` (the door cabinet) as well as on the floor.
+   */
+  readonly variant = input<'heap' | 'flow'>('heap');
+  /** CSS selector of page elements the falling things rest on (flow only). */
+  readonly solids = input('');
+  /** Heap only: which kind of real card falls. Anything but 'all' makes the heap show just those. */
+  readonly kind = input<HeroKind>('all');
+  /** Heap only: a country code to show only that country's letters and questions. */
+  readonly country = input('');
+  /** Heap only: words to look for in the cards; only cards containing all of them fall. */
+  readonly query = input('');
+  /** Heap only: the taller wall opened by See more, with more cards falling. */
+  readonly tall = input(false);
 
-  readonly status = signal<'loading' | 'ready' | 'quiet'>('loading');
+  readonly status = signal<'loading' | 'ready' | 'quiet' | 'empty'>('loading');
   readonly realCards = signal<readonly HeroCard[]>([]);
   readonly surprise = signal<Surprise | null>(null);
 
@@ -173,6 +208,17 @@ export class HeroRainComponent implements AfterViewInit, OnDestroy {
   private queueAt = 0;
   private wordAt = 0;
   private surpriseAt = 0;
+  private loaded = false;
+  private loadSerial = 0;
+  /** Flow only: the horizontal span the seals take up, so things fall to either side of it in turn. */
+  private gap: { l: number; r: number } | null = null;
+  private sideTick = 0;
+  /** Height of the stage the walls were last built for: the seam where new cards start when See more makes it taller. */
+  private stageH = 0;
+  /** How many normal-size things would fill the stage, and how much bigger than normal they are drawn right now. */
+  private areaBodies = 0;
+  private cardScale = 1;
+  private seen = false;
   private maxBodies = 46;
   private visible = false;
   private started = false;
@@ -185,18 +231,42 @@ export class HeroRainComponent implements AfterViewInit, OnDestroy {
 
   constructor() {
     this.room.pinned$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((item) => {
+      if (this.variant() !== 'heap') return;
       const card = this.fromWall(item);
       if (card) this.zone.runOutsideAngular(() => this.drop(card, true));
+    });
+
+    // A new filter empties the heap and lets the matching cards fall again.
+    effect(() => {
+      this.kind();
+      this.country();
+      this.query();
+      untracked(() => {
+        if (this.variant() === 'heap' && this.loaded) void this.refilter();
+      });
+    });
+
+    // See more / Show less: the stage changes height, so the floor moves and more (or fewer) cards belong on it.
+    effect(() => {
+      const tall = this.tall();
+      untracked(() => {
+        if (this.variant() === 'heap' && this.loaded) this.resizeStage(tall);
+      });
     });
   }
 
   ngAfterViewInit(): void {
     void this.loadCards();
     this.zone.runOutsideAngular(() => {
+      // The heap is built before it is seen, so it is already full (not empty and waiting) when it scrolls into view.
+      if (this.variant() === 'heap') this.timers.push(setTimeout(() => this.start(), 0));
       const io = new IntersectionObserver(([entry]) => {
         this.visible = entry.isIntersecting;
         if (this.visible && !this.started) this.start();
-        if (this.visible) this.loop();
+        if (this.visible) {
+          this.loop();
+          this.firstSight();
+        }
       });
       io.observe(this.field().nativeElement);
       this.cleanups.push(() => io.disconnect());
@@ -243,7 +313,7 @@ export class HeroRainComponent implements AfterViewInit, OnDestroy {
           void this.router.navigate(['/perspectives', card.id]);
           break;
         case 'request':
-          this.room.go('letters', 'give', { scroll: true });
+          this.room.openRequest({ publicId: card.id, category: card.category, promptNote: card.promptNote });
           break;
         case 'bubble':
           this.surpriseMe();
@@ -283,71 +353,131 @@ export class HeroRainComponent implements AfterViewInit, OnDestroy {
     });
   }
 
-  private async loadCards(): Promise<void> {
+  private async loadCards(announce = true): Promise<void> {
+    const serial = ++this.loadSerial;
     try {
       await this.meta.load();
-      const [letters, questions, summary] = await Promise.all([
-        this.api.listPublicLetters({ limit: 24 }),
-        this.api.listQuestions({ limit: 12 }),
-        this.api.getKindnessSummary().catch(() => null),
-      ]);
-      const real: HeroCard[] = [
-        ...letters.map<HeroCard>((l) => this.letterCard(l)),
-        ...questions.map<HeroCard>((q) => this.questionCard(q)),
-        ...(summary?.openRequests ?? []).slice(0, 8).map<HeroCard>((r) => this.requestCard(r)),
-      ];
-      this.setQueue(shuffled(real).slice(0, MAX_REAL));
+      const wall = await this.fetchWall();
+      // A newer filter was picked while this one was loading: its answer is the one that counts.
+      if (serial !== this.loadSerial) return;
+      const real = filterHeroCards(
+        [
+          ...wall.letters.map<HeroCard>((l) => this.letterCard(l)),
+          ...wall.questions.map<HeroCard>((q) => this.questionCard(q)),
+          ...wall.openRequests.slice(0, this.tall() ? 20 : 8).map<HeroCard>((r) => this.requestCard(r)),
+        ],
+        this.kind(),
+        this.country(),
+        this.query(),
+      );
+      this.setQueue(shuffled(real).slice(0, this.tall() ? MAX_REAL_TALL : MAX_REAL), announce);
     } catch (err) {
+      if (serial !== this.loadSerial) return;
       console.warn('[kindred] hero rain: wall cards unavailable, showing kind words only', err);
-      this.setQueue([]);
+      this.setQueue([], announce);
+    } finally {
+      if (serial === this.loadSerial) this.loaded = true;
     }
   }
 
-  private letterCard(l: {
-    publicId: string;
-    title: string;
-    excerpt: string;
-    category: string;
-    originCountry: string | null;
-  }): HeroCard {
-    return {
-      kind: 'letter',
-      id: l.publicId,
-      title: clip(l.title, 36),
-      excerpt: clip(l.excerpt, 70),
-      body: trimPartialWord(clip(l.excerpt, 260)),
-      stamp: this.meta.letterCategoryLabel(l.category),
-      place: this.meta.countryName(l.originCountry),
-    };
+  /** The unfiltered wall comes from the shared snapshot; a filter or a tall wall asks for exactly what it needs. */
+  private async fetchWall(): Promise<WallSnapshot> {
+    const kind = this.kind();
+    const country = this.country();
+    const searching = searchWords(this.query()).length > 0;
+    if (this.variant() === 'flow' || (kind === 'all' && !country && !this.tall() && !searching)) return wallSnapshot(this.api);
+    // A search looks through as many cards as the tall wall holds, so a word is found even if its card is not on show.
+    const tall = this.tall() || searching;
+    const [letters, questions, summary] = await Promise.all([
+      kind === 'all' || kind === 'letter' ? this.api.listPublicLetters({ limit: tall ? 50 : 24, country }) : [],
+      kind === 'all' || kind === 'question' ? this.api.listQuestions({ limit: tall ? 30 : 12, country }) : [],
+      (kind === 'all' || kind === 'request') && !country ? this.api.getKindnessSummary().catch(() => null) : null,
+    ]);
+    return { letters, questions, openRequests: summary?.openRequests ?? [] };
   }
 
-  private questionCard(q: { publicId: string; title: string; answerCount: number; originCountry: string | null }): HeroCard {
-    return {
-      kind: 'question',
-      id: q.publicId,
-      title: clip(q.title, 62),
-      answers: q.answerCount,
-      place: this.meta.countryName(q.originCountry),
-    };
+  /** Clears the heap and drops the cards that match the new filter. */
+  private async refilter(): Promise<void> {
+    this.status.set('loading');
+    await this.loadCards(false);
+    this.zone.runOutsideAngular(() => {
+      this.clearItems();
+      if (!this.started || this.queue.length === 0) return;
+      if (this.reducedMotion) {
+        this.settleStill(Math.min(this.queue.length, this.maxBodies));
+        return;
+      }
+      this.prefill();
+      this.burst(Math.round(this.maxBodies * 0.18), 350);
+    });
   }
 
-  private requestCard(r: { publicId: string; category: string; promptNote: string | null }): HeroCard {
-    return {
-      kind: 'request',
-      id: r.publicId,
-      note: clip(r.promptNote || KINDNESS_HINTS[r.category] || 'A little warmth would help.', 74),
-      label: this.meta.kindnessCategoryLabel(r.category),
-    };
+  private clearItems(): void {
+    if (!this.engine) return;
+    for (const item of this.items) {
+      Composite.remove(this.engine.world, item.body);
+      item.node.classList.add('is-leaving');
+      this.timers.push(setTimeout(() => item.node.remove(), 420));
+    }
+    this.items = [];
+    this.queueAt = 0;
   }
 
-  private setQueue(real: readonly HeroCard[]): void {
+  /**
+   * The heap grew or shrank. The stage changes height at once. When it grows, the cards already there stay put, part of
+   * the new room is filled with cards that are already lying on the new floor (never blank white), and the rest
+   * pour out quickly from the seam where the old floor was, so they are seen falling while the visitor scrolls down.
+   */
+  private resizeStage(tall: boolean): void {
+    this.timers.push(
+      setTimeout(() => {
+        this.zone.runOutsideAngular(() => {
+          if (!this.engine) return;
+          const seam = this.stageH;
+          this.measure();
+          this.buildWalls();
+          if (!tall) {
+            this.wakeAll();
+            this.clearItems();
+          }
+          if (this.reducedMotion) {
+            this.settleStill(Math.max(0, Math.round(this.maxBodies * PREFILL) - this.items.length));
+            return;
+          }
+          this.prefill(tall ? 0.45 : PREFILL);
+          if (tall) this.burst(Math.round(this.maxBodies * 0.3), 80, seam, 55);
+        });
+      }, 30),
+    );
+    // A bigger (or smaller) set of real cards is fetched in the background for the cards that keep falling afterwards.
+    void this.loadCards(false);
+  }
+
+  private letterCard(l: Parameters<typeof letterToCard>[1]): HeroCard {
+    return letterToCard(this.meta, l);
+  }
+
+  private questionCard(q: Parameters<typeof questionToCard>[1]): HeroCard {
+    return questionToCard(this.meta, q);
+  }
+
+  private requestCard(r: Parameters<typeof requestToCard>[1]): HeroCard {
+    return requestToCard(this.meta, r);
+  }
+
+  /** announce lets cards that arrive late join the rain straight away; a filter change drops them itself. */
+  private setQueue(real: readonly HeroCard[], announce = true): void {
     this.realCards.set(real);
-    this.status.set(real.length > 0 ? 'ready' : 'quiet');
+    const filtered = this.kind() !== 'all' || !!this.country() || searchWords(this.query()).length > 0;
+    this.status.set(real.length > 0 ? 'ready' : filtered ? 'empty' : 'quiet');
     const wordCards = this.words().map<HeroCard>((text, i) => ({ kind: 'word', id: `w${i}`, text }));
-    this.queue = mixHeroQueue(real, shuffled(wordCards));
-    if (!this.started || this.queue.length === 0) return;
+    this.queue = buildHeroQueue(real, shuffled(wordCards), filtered);
+    this.applyDensity();
+    if (!announce || !this.started || this.queue.length === 0) return;
     if (this.reducedMotion) {
       this.zone.runOutsideAngular(() => this.settleStill(Math.min(this.queue.length, this.maxBodies)));
+    } else if (this.variant() === 'heap') {
+      this.zone.runOutsideAngular(() => this.prefill());
     } else {
       // Cards arrived after the first words had already started falling: let them join straight away.
       this.zone.runOutsideAngular(() => this.burst(Math.round(this.maxBodies * 0.6), 0));
@@ -376,6 +506,7 @@ export class HeroRainComponent implements AfterViewInit, OnDestroy {
       velocityIterations: 6,
     });
     this.measure();
+    this.applyDensity();
     this.buildWalls();
     this.wireInput();
 
@@ -390,23 +521,69 @@ export class HeroRainComponent implements AfterViewInit, OnDestroy {
     });
     ro.observe(this.field().nativeElement);
     this.cleanups.push(() => ro.disconnect());
+    if (this.solids()) {
+      // Fonts and entrance animations settle after the first frame, so re-measure what the cards land on once they have.
+      for (const delay of [1400, 3200]) {
+        this.timers.push(
+          setTimeout(() => {
+            this.buildWalls();
+            this.wakeAll();
+          }, delay),
+        );
+      }
+    }
 
     if (this.reducedMotion) {
       this.settleStill(Math.min(this.queue.length || this.words().length, this.maxBodies));
       return;
     }
 
-    this.burst(Math.round(this.maxBodies * 0.85), 250);
+    if (this.variant() === 'heap') {
+      this.prefill();
+    } else {
+      this.prefillFlow();
+      this.burst(Math.round(this.maxBodies * 0.2), 250);
+    }
     // After the first burst a new item lands every moment, so the heap keeps living and recycling.
-    this.trickle = setInterval(() => {
-      if (this.visible && !this.document.hidden) this.drop(this.nextCard(), false);
-    }, 1700);
+    this.trickle = setInterval(
+      () => {
+        if (this.visible && !this.document.hidden) this.drop(this.nextCard(), false);
+      },
+      this.variant() === 'flow' ? 1100 : 1700,
+    );
   }
 
   /** The heap is sized to the stage: a wide screen gets more things falling than a phone. */
   private measure(): void {
     const el = this.field().nativeElement;
-    this.maxBodies = Math.min(64, Math.max(20, Math.round((el.clientWidth * el.clientHeight) / AREA_PER_BODY)));
+    if (this.variant() === 'flow') {
+      // A light rain beside the doors: few things, so the cabinet stays the star and the copy stays readable.
+      this.maxBodies = el.clientWidth < FLOW_NARROW_PX ? FLOW_MAX_NARROW : FLOW_MAX;
+      return;
+    }
+    this.areaBodies = Math.min(this.tall() ? MAX_BODIES_TALL : MAX_BODIES, Math.max(20, Math.round((el.clientWidth * el.clientHeight) / AREA_PER_BODY)));
+    this.maxBodies = this.scaledBodies();
+  }
+
+  /** Bigger cards need fewer of them to cover the same ground. */
+  private scaledBodies(): number {
+    return Math.max(8, Math.round(this.areaBodies / (this.cardScale * this.cardScale)));
+  }
+
+  /**
+   * Heap only: few cards on the wall (a narrow filter, a quiet day) are drawn bigger, in proportion to how few there are,
+   * so the stage still reads as full instead of a handful of small cards.
+   */
+  private applyDensity(): void {
+    if (this.variant() !== 'heap' || this.areaBodies === 0) return;
+    const el = this.field().nativeElement;
+    const want = this.areaBodies * PREFILL;
+    const have = this.queue.length;
+    const scale = have === 0 || have >= want ? 1 : Math.min(MAX_CARD_SCALE, Math.sqrt(want / have));
+    this.cardScale = scale > 1.03 ? scale : 1;
+    el.style.fontSize = '';
+    if (this.cardScale > 1) el.style.fontSize = `${(parseFloat(getComputedStyle(el).fontSize) * this.cardScale).toFixed(2)}px`;
+    this.maxBodies = this.scaledBodies();
   }
 
   /** Reduced motion: put things straight onto the heap without showing them fall. */
@@ -417,9 +594,54 @@ export class HeroRainComponent implements AfterViewInit, OnDestroy {
     this.render(0);
   }
 
-  private burst(count: number, delay: number): void {
+  /** Heap: lays cards on the floor already settled, up to the prefilled share of the stage. Nothing is seen falling. */
+  private prefill(share = PREFILL): void {
+    if (!this.engine || this.queue.length === 0) return;
+    const need = Math.round(this.maxBodies * share) - this.items.length;
+    if (need <= 0) return;
+    const field = this.field().nativeElement;
+    const perRow = Math.max(2, Math.floor(field.clientWidth / 175));
+    // They start stacked just above the floor, so they only have a short way to settle.
+    for (let i = 0; i < need; i++) this.drop(this.nextCard(), false, field.clientHeight - 70 - Math.floor(i / perRow) * 100 - rand(0, 24), i);
+    this.settle();
+  }
+
+  /** Hero rain: scatters most of the things across the stage and lets them settle, so every part of it is already full. */
+  private prefillFlow(): void {
+    if (!this.engine) return;
+    const need = Math.round(this.maxBodies * FLOW_PREFILL) - this.items.length;
+    const height = this.field().nativeElement.clientHeight;
+    for (let i = 0; i < need; i++) this.drop(this.nextCard(), false, rand(30, height * 0.7), i);
+    this.settle();
+  }
+
+  /** Runs the physics ahead until everything is asleep on the floor, so the heap appears already at rest. */
+  private settle(): void {
+    if (!this.engine) return;
+    for (let i = 0; i < 2400; i++) {
+      Engine.update(this.engine, STEP_MS);
+      if (i % 20 === 19 && this.items.every((it) => it.body.isSleeping)) break;
+    }
+    this.render(0);
+  }
+
+  /** The first time the heap scrolls into view, a few more cards drop in on top of what is already there. */
+  private firstSight(): void {
+    if (this.seen) return;
+    this.seen = true;
+    if (this.variant() !== 'heap' || this.reducedMotion) return;
+    this.burst(Math.max(4, Math.round(this.maxBodies * 0.22)), 250);
+  }
+
+  /** Drops cards one after another. With a seam they start there and are thrown down fast instead of drifting in from the top. */
+  private burst(count: number, delay: number, seam?: number, every = 110): void {
     for (let i = 0; i < count; i++) {
-      this.timers.push(setTimeout(() => this.drop(this.nextCard(), false), delay + i * 110));
+      this.timers.push(
+        setTimeout(() => {
+          if (seam === undefined) this.drop(this.nextCard(), false);
+          else this.drop(this.nextCard(), false, seam + rand(-6, 22), -1, true);
+        }, delay + i * every),
+      );
     }
   }
 
@@ -444,13 +666,41 @@ export class HeroRainComponent implements AfterViewInit, OnDestroy {
     Composite.remove(this.engine.world, this.walls);
     const w = el.clientWidth;
     const h = el.clientHeight;
+    this.stageH = h;
     const opts = { isStatic: true, friction: 0.7 };
     this.walls = [
       Bodies.rectangle(w / 2, h + 60, w * 3, 120, opts),
       Bodies.rectangle(-60, h / 2, 120, h * 6, opts),
       Bodies.rectangle(w + 60, h / 2, 120, h * 6, opts),
+      ...this.solidBodies(el),
     ];
     Composite.add(this.engine.world, this.walls);
+    const solids = this.walls.slice(3);
+    this.gap = solids.length
+      ? { l: Math.min(...solids.map((s) => s.bounds.min.x)), r: Math.max(...solids.map((s) => s.bounds.max.x)) }
+      : null;
+  }
+
+  /** Page elements (the door cabinet) that falling things land on, measured in the stage's own coordinates. */
+  private solidBodies(field: HTMLElement): Matter.Body[] {
+    const selector = this.solids();
+    if (!selector) return [];
+    const origin = field.getBoundingClientRect();
+    const bodies: Matter.Body[] = [];
+    for (const target of this.document.querySelectorAll<HTMLElement>(selector)) {
+      const rect = target.getBoundingClientRect();
+      if (rect.width < 1 || rect.height < 1) continue;
+      bodies.push(
+        Bodies.rectangle(
+          rect.left - origin.left + rect.width / 2,
+          rect.top - origin.top + rect.height / 2,
+          rect.width,
+          rect.height,
+          { isStatic: true, friction: 0.5, chamfer: { radius: Math.min(Number(target.dataset['radius'] ?? 16), rect.width / 2 - 1, rect.height / 2 - 1) } },
+        ),
+      );
+    }
+    return bodies;
   }
 
   /** Sleeping bodies would hang in the air once what held them up is gone, so wake everything. */
@@ -458,7 +708,25 @@ export class HeroRainComponent implements AfterViewInit, OnDestroy {
     for (const { body } of this.items) Sleeping.set(body, false);
   }
 
-  private drop(card: HeroCard, mine: boolean, y = -140): Matter.Body | null {
+  /** Where a new thing appears. In the hero it alternates left and right of the seals so both sides fill evenly. */
+  private spawnX(nodeW: number, w: number): number {
+    const lo = Math.min(nodeW / 2 + 8, w / 2);
+    const hi = Math.max(w - nodeW / 2 - 8, w / 2);
+    const g = this.gap;
+    if (this.variant() === 'flow' && g) {
+      const left: [number, number] = [lo, Math.min(hi, g.l - nodeW / 2 + SEAL_OVERLAP_PX)];
+      const right: [number, number] = [Math.max(lo, g.r + nodeW / 2 - SEAL_OVERLAP_PX), hi];
+      const fits = (s: [number, number]): boolean => s[1] - s[0] >= 30;
+      const leftTurn = this.sideTick++ % 2 === 0;
+      const first = leftTurn ? left : right;
+      const second = leftTurn ? right : left;
+      const span = fits(first) ? first : fits(second) ? second : null;
+      if (span) return rand(span[0], span[1]);
+    }
+    return rand(lo, hi);
+  }
+
+  private drop(card: HeroCard, mine: boolean, y = -140, laid = -1, thrown = false): Matter.Body | null {
     if (!this.engine) return null;
     const node = this.build(card);
     if (mine) node.classList.add('is-mine');
@@ -466,7 +734,9 @@ export class HeroRainComponent implements AfterViewInit, OnDestroy {
     const w = this.field().nativeElement.clientWidth;
     const nodeW = node.offsetWidth;
     const nodeH = node.offsetHeight;
-    const x = rand(Math.min(nodeW / 2 + 8, w / 2), Math.max(w - nodeW / 2 - 8, w / 2));
+    const x = this.spawnX(nodeW, w);
+    // cards that are laid straight onto the heap fade in one after another instead of all at once
+    if (laid >= 0) (node.firstElementChild as HTMLElement | null)?.style.setProperty('animation-delay', `${Math.min(laid, 40) * 18}ms`);
 
     let body: Matter.Body;
     if (card.kind === 'bubble') {
@@ -491,6 +761,7 @@ export class HeroRainComponent implements AfterViewInit, OnDestroy {
     }
     Body.setAngularVelocity(body, rand(-0.02, 0.02));
     if (mine) Body.setVelocity(body, { x: rand(-2, 2), y: 7 });
+    else if (thrown) Body.setVelocity(body, { x: rand(-1.5, 1.5), y: rand(9, 13) });
     Composite.add(this.engine.world, body);
     const item: RainItem = { node, body, card, w: nodeW, h: nodeH };
     this.items.push(item);
@@ -562,7 +833,7 @@ export class HeroRainComponent implements AfterViewInit, OnDestroy {
       }
       case 'bubble':
         node.className = `hr-card hr-bubble hr-tone--${(hash(card.id) % 5) + 1}`;
-        inner.append(iconSvg(doc, LucideMail, 22), text('i', 'hr-go hr-go--bubble', 'Open me'));
+        inner.append(iconSvg(doc, LucideMail, 22));
         break;
       default:
         assertNever(card);
@@ -659,6 +930,39 @@ export class HeroRainComponent implements AfterViewInit, OnDestroy {
     Sleeping.set(item.body, false);
     Body.setVelocity(item.body, { x: rand(-5, 5), y: -12 });
   }
+}
+
+/** The hero rain and the wall heap show the same wall, so one fetch serves both while it is fresh. */
+const SNAPSHOT_TTL_MS = 30_000;
+
+interface WallSnapshot {
+  letters: PublicLetterSummary[];
+  questions: PerspectiveQuestionSummary[];
+  openRequests: OpenKindnessRequestItem[];
+}
+
+async function fetchWallSnapshot(api: KindredApiService): Promise<WallSnapshot> {
+  const [letters, questions, summary] = await Promise.all([
+    api.listPublicLetters({ limit: 24 }),
+    api.listQuestions({ limit: 12 }),
+    api.getKindnessSummary().catch(() => null),
+  ]);
+  return { letters, questions, openRequests: summary?.openRequests ?? [] };
+}
+
+let snapshotCache: { at: number; promise: Promise<WallSnapshot> } | null = null;
+
+function wallSnapshot(api: KindredApiService): Promise<WallSnapshot> {
+  if (!snapshotCache || Date.now() - snapshotCache.at > SNAPSHOT_TTL_MS) {
+    const promise = fetchWallSnapshot(api);
+    const entry = { at: Date.now(), promise };
+    snapshotCache = entry;
+    // A failed fetch must not be served again: let the next caller try fresh.
+    promise.catch(() => {
+      if (snapshotCache === entry) snapshotCache = null;
+    });
+  }
+  return snapshotCache.promise;
 }
 
 function rand(min: number, max: number): number {

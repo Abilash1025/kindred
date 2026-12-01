@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, inject, input, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import {
@@ -6,11 +6,8 @@ import {
   LucideBookmark,
   LucideCheck,
   LucideFlag,
-  LucideHeartHandshake,
   LucideInbox,
   LucideLock,
-  LucideMail,
-  LucideMessageCircle,
   LucideRefreshCw,
   LucideSend,
 } from '@lucide/angular';
@@ -32,6 +29,15 @@ import { ToastService } from '../../core/services/toast.service';
 import { ReportBlockModalComponent } from '../../shared/components/report-block-modal.component';
 import { RelativeTimePipe } from '../../shared/pipes/relative-time.pipe';
 
+type InboxTab = 'ALERTS' | 'LETTERS' | 'KINDNESS' | 'CONVERSATIONS';
+
+interface TabInfo {
+  id: InboxTab;
+  label: string;
+  count: number;
+  hot: boolean;
+}
+
 const APPRECIATION_LABELS: Array<{ type: KindnessAppreciationType; label: string }> = [
   { type: 'MADE_ME_SMILE', label: 'This made me smile.' },
   { type: 'NEEDED_THIS_TODAY', label: 'I needed this today.' },
@@ -49,9 +55,6 @@ const APPRECIATION_LABELS: Array<{ type: KindnessAppreciationType; label: string
     ReportBlockModalComponent,
     LucideInbox,
     LucideBell,
-    LucideMail,
-    LucideHeartHandshake,
-    LucideMessageCircle,
     LucideCheck,
     LucideSend,
     LucideFlag,
@@ -61,11 +64,13 @@ const APPRECIATION_LABELS: Array<{ type: KindnessAppreciationType; label: string
   ],
   template: `
     <div [class]="embedded() ? 'knd-inbox--embedded' : 'container py-5'">
-      <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-4">
+      <div class="mbx-head">
         @if (embedded()) {
-          <div>
+          <div class="mbx-hello">
             <h3 class="room-h3">What <em>came back</em> to you.</h3>
-            <p class="knd-muted mb-0">Replies, kindness and conversations — kept on this device.</p>
+            <p class="mbx-hello__line" [class.is-hot]="(overview()?.unreadCount ?? 0) > 0">
+              <i aria-hidden="true"></i>{{ statusLine() }}
+            </p>
           </div>
         } @else {
           <div>
@@ -78,7 +83,7 @@ const APPRECIATION_LABELS: Array<{ type: KindnessAppreciationType; label: string
           </div>
         }
 
-        <div class="d-flex flex-wrap gap-2">
+        <div class="mbx-head__acts">
           @if (push.supported() && !push.subscribed()) {
             <button
               type="button"
@@ -101,48 +106,22 @@ const APPRECIATION_LABELS: Array<{ type: KindnessAppreciationType; label: string
         </div>
       </div>
 
-      <!-- Navigation Tabs -->
-      <div class="d-flex flex-wrap gap-2 mb-4 pb-2 border-bottom" style="border-color: var(--knd-border) !important;">
-        <button
-          type="button"
-          class="btn btn-sm"
-          [class.knd-btn-plum]="activeTab() === 'ALERTS'"
-          [class.knd-btn-outline-plum]="activeTab() !== 'ALERTS'"
-          (click)="activeTab.set('ALERTS')"
-        >
-          <svg lucideBell [size]="14" class="me-1"></svg>
-          Notifications ({{ overview()?.unreadCount ?? 0 }} unread)
-        </button>
-        <button
-          type="button"
-          class="btn btn-sm"
-          [class.knd-btn-plum]="activeTab() === 'LETTERS'"
-          [class.knd-btn-outline-plum]="activeTab() !== 'LETTERS'"
-          (click)="activeTab.set('LETTERS')"
-        >
-          <svg lucideMail [size]="14" class="me-1"></svg>
-          Letters ({{ (overview()?.receivedLetters?.length ?? 0) + (overview()?.sentLetters?.length ?? 0) }})
-        </button>
-        <button
-          type="button"
-          class="btn btn-sm"
-          [class.knd-btn-plum]="activeTab() === 'KINDNESS'"
-          [class.knd-btn-outline-plum]="activeTab() !== 'KINDNESS'"
-          (click)="activeTab.set('KINDNESS')"
-        >
-          <svg lucideHeartHandshake [size]="14" class="me-1"></svg>
-          Kindness ({{ overview()?.receivedKindness?.length ?? 0 }})
-        </button>
-        <button
-          type="button"
-          class="btn btn-sm"
-          [class.knd-btn-plum]="activeTab() === 'CONVERSATIONS'"
-          [class.knd-btn-outline-plum]="activeTab() !== 'CONVERSATIONS'"
-          (click)="activeTab.set('CONVERSATIONS')"
-        >
-          <svg lucideMessageCircle [size]="14" class="me-1"></svg>
-          Conversations ({{ conversations().length }})
-        </button>
+      <div class="mbx-tabs" role="tablist" aria-label="Mailbox sections">
+        @for (tab of tabs(); track tab.id) {
+          <button
+            type="button"
+            role="tab"
+            class="mbx-tab"
+            [class.is-on]="activeTab() === tab.id"
+            [attr.aria-selected]="activeTab() === tab.id"
+            (click)="activeTab.set(tab.id)"
+          >
+            {{ tab.label }}
+            @if (tab.count > 0) {
+              <b class="mbx-tab__n" [class.is-hot]="tab.hot">{{ tab.count }}</b>
+            }
+          </button>
+        }
       </div>
 
       @if (loading()) {
@@ -388,8 +367,7 @@ const APPRECIATION_LABELS: Array<{ type: KindnessAppreciationType; label: string
               @if (conversations().length === 0) {
                 <div class="knd-card knd-bg-warm p-4 text-center border-0">
                   <p class="small knd-muted mb-0">
-                    No private conversations yet. Conversations only open when both people consent
-                    from a letter or perspective answer.
+                    Nothing here yet. Replies to your letters and questions arrive in the other tabs.
                   </p>
                 </div>
               } @else {
@@ -567,10 +545,28 @@ export class InboxComponent implements OnInit, OnDestroy {
   readonly embedded = input(false);
 
   readonly appreciationLabels = APPRECIATION_LABELS;
-  readonly activeTab = signal<'ALERTS' | 'LETTERS' | 'KINDNESS' | 'CONVERSATIONS'>('ALERTS');
+  readonly activeTab = signal<InboxTab>('ALERTS');
   readonly loading = signal(true);
   readonly overview = signal<InboxOverview | null>(null);
   readonly conversations = signal<ConversationSummary[]>([]);
+
+  /** The four sections, with how many things wait in each (unread only for alerts). */
+  readonly tabs = computed<readonly TabInfo[]>(() => {
+    const o = this.overview();
+    return [
+      { id: 'ALERTS', label: 'Alerts', count: o?.unreadCount ?? 0, hot: true },
+      { id: 'LETTERS', label: 'Letters', count: (o?.receivedLetters?.length ?? 0) + (o?.sentLetters?.length ?? 0), hot: false },
+      { id: 'KINDNESS', label: 'Kindness', count: o?.receivedKindness?.length ?? 0, hot: false },
+      { id: 'CONVERSATIONS', label: 'Conversations', count: this.conversations().length, hot: false },
+    ];
+  });
+  /** One friendly sentence about what is waiting. */
+  readonly statusLine = computed(() => {
+    if (this.loading()) return 'Checking your mailbox…';
+    const unread = this.overview()?.unreadCount ?? 0;
+    if (unread === 0) return 'You are all caught up.';
+    return `${unread} new ${unread === 1 ? 'alert' : 'alerts'} waiting for you.`;
+  });
   readonly selectedConversation = signal<ConversationDetail | null>(null);
   readonly chatInput = signal('');
   readonly sendingChat = signal(false);

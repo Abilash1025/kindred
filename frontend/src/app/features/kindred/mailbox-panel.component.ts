@@ -3,7 +3,10 @@ import { RouterLink } from '@angular/router';
 import {
   LucideArrowRight,
   LucideBookmark,
+  LucideGlobe,
+  LucideHeartHandshake,
   LucideKeyRound,
+  LucidePenLine,
   LucideShieldCheck,
 } from '@lucide/angular';
 import type { SavedMomentsResponse } from '../../core/models/kindred.models';
@@ -21,11 +24,26 @@ interface SavedPreview {
 @Component({
   selector: 'kd-mailbox-panel',
   standalone: true,
-  imports: [RouterLink, InboxComponent, LucideArrowRight, LucideBookmark, LucideKeyRound, LucideShieldCheck],
+  imports: [
+    RouterLink,
+    InboxComponent,
+    LucideArrowRight,
+    LucideBookmark,
+    LucideGlobe,
+    LucideHeartHandshake,
+    LucideKeyRound,
+    LucidePenLine,
+    LucideShieldCheck,
+  ],
   template: `
     <div class="room-mail">
       <app-inbox [embedded]="true" />
       <aside class="room-mail__side">
+        <nav class="mbx-go" aria-label="Start something">
+          <a routerLink="/letters/write"><svg lucidePenLine class="kd-ic" [size]="18"></svg> Write a letter</a>
+          <a routerLink="/kindness"><svg lucideHeartHandshake class="kd-ic" [size]="18"></svg> Ask for kindness</a>
+          <a routerLink="/perspectives"><svg lucideGlobe class="kd-ic" [size]="18"></svg> Ask the world</a>
+        </nav>
         <div class="room-key">
           <span class="room-key__icon"><svg lucideKeyRound class="kd-ic" [size]="24"></svg></span>
           <div>

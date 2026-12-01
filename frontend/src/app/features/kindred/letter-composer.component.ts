@@ -17,8 +17,8 @@ import { extractErrorMessage } from '../../core/interceptors/kindred-api.interce
 import { KindredApiService } from '../../core/services/kindred-api.service';
 import { MetadataService } from '../../core/services/metadata.service';
 import { PushService } from '../../core/services/push.service';
-import { SessionService } from '../../core/services/session.service';
 import { ToastService } from '../../core/services/toast.service';
+import { CountryPickerComponent } from '../../shared/components/country-picker.component';
 
 const SPARKS = [
   'Today I noticed something small that helped…',
@@ -30,7 +30,7 @@ const SPARKS = [
 @Component({
   selector: 'kd-letter-composer',
   standalone: true,
-  imports: [FormsModule, LucideDynamicIcon, LucideLightbulb, LucideMail, LucideMessageCircle, LucideSend, LucideStamp],
+  imports: [FormsModule, CountryPickerComponent, LucideDynamicIcon, LucideLightbulb, LucideMail, LucideMessageCircle, LucideSend, LucideStamp],
   template: `
     <div class="kd-compose">
       <div>
@@ -100,26 +100,25 @@ const SPARKS = [
         </div>
 
         <div class="kd-fields">
+          <div class="kd-field">
+            <span class="kd-label">Writing from</span>
+            <kd-country-picker
+              label="Your country"
+              placeholder="Your country…"
+              [required]="true"
+              [remember]="true"
+              [invalid]="originMissing()"
+              [value]="originCountry()"
+              (valueChange)="setOrigin($event)"
+            />
+            <span class="kd-fine">Readers see the country, never anything more.</span>
+          </div>
           @if (visibility() === 'PRIVATE') {
-            <label class="kd-select kd-select--block">
-              <span>Send it toward</span>
-              <select [ngModel]="countryPreference()" (ngModelChange)="countryPreference.set($event)">
-                <option value="ANY">Anyone, anywhere</option>
-                @for (c of countries(); track c.code) {
-                  <option [value]="c.code">{{ c.name }}</option>
-                }
-              </select>
-            </label>
+            <div class="kd-field">
+              <span class="kd-label">Send it toward</span>
+              <kd-country-picker label="Send it toward" placeholder="Anywhere in the world" [anywhere]="true" [value]="countryPreference()" (valueChange)="countryPreference.set($event)" />
+            </div>
           }
-          <label class="kd-select kd-select--block">
-            <span>Writing from <small>(optional)</small></span>
-            <select [ngModel]="originCountry()" (ngModelChange)="originCountry.set($event)">
-              <option value="">Keep it a secret</option>
-              @for (c of countries(); track c.code) {
-                <option [value]="c.code">{{ c.name }}</option>
-              }
-            </select>
-          </label>
         </div>
 
         <button type="button" class="kd-switch" role="switch" [attr.aria-checked]="allowReplies()" (click)="allowReplies.set(!allowReplies())">
@@ -148,7 +147,6 @@ export class LetterComposerComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
   private readonly push = inject(PushService);
-  private readonly session = inject(SessionService);
   private readonly room = inject(RoomService);
   readonly meta = inject(MetadataService);
 
@@ -160,18 +158,16 @@ export class LetterComposerComponent implements OnInit {
   readonly visibility = signal<'PUBLIC' | 'PRIVATE'>('PUBLIC');
   readonly countryPreference = signal('ANY');
   readonly originCountry = signal('');
+  readonly originMissing = signal(false);
   readonly allowReplies = signal(true);
   readonly sending = signal(false);
   readonly error = signal<string | null>(null);
 
   readonly tone = computed(() => readTone(`${this.title()} ${this.content()}`));
   readonly tonePercent = computed(() => Math.max(4, Math.round(this.tone().score * 100)));
-  readonly countries = computed(() => (this.meta.metadata()?.countries ?? []).filter((c) => c.code !== 'ANY'));
 
   async ngOnInit(): Promise<void> {
     await this.meta.load().catch(() => null);
-    const region = this.session.session()?.preferredRegion;
-    if (region) this.originCountry.set(region);
   }
 
   letterIcon(code: string) {
@@ -258,11 +254,21 @@ export class LetterComposerComponent implements OnInit {
     }
   }
 
+  setOrigin(code: string): void {
+    this.originCountry.set(code);
+    this.originMissing.set(false);
+    this.error.set(null);
+  }
+
   private validate(title: string, content: string): string | null {
     if (this.tone().harsh) return this.tone().label;
     if (title.length < LIMITS.letterTitle.min) return 'Give your letter a short title (3+ characters).';
     if (content.length < LIMITS.letterContent.min) return 'A letter needs a few sentences — at least 20 characters.';
     if (!this.category()) return 'Pick a stamp so it finds the right reader.';
+    if (!this.originCountry()) {
+      this.originMissing.set(true);
+      return 'Choose your country first — readers see where a letter comes from.';
+    }
     return null;
   }
 

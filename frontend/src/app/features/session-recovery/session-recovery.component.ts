@@ -1,12 +1,16 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
   LucideBell,
   LucideCheck,
+  LucideChevronDown,
   LucideCopy,
+  LucideEarth,
   LucideKeyRound,
+  LucideLock,
   LucideRefreshCw,
   LucideShieldCheck,
+  LucideTriangleAlert,
 } from '@lucide/angular';
 import { extractErrorMessage } from '../../core/interceptors/kindred-api.interceptor';
 import type { BlockEntry, GeneratedRecoveryCode } from '../../core/models/kindred.models';
@@ -16,266 +20,244 @@ import { PushService } from '../../core/services/push.service';
 import { SessionService } from '../../core/services/session.service';
 import { SocketService } from '../../core/services/socket.service';
 import { ToastService } from '../../core/services/toast.service';
+import { CountryPickerComponent } from '../../shared/components/country-picker.component';
 import { RelativeTimePipe } from '../../shared/pipes/relative-time.pipe';
 
+type KeyMode = 'make' | 'use';
+
+/** What a key looks like before one has been made: a prefix and four hidden groups. */
+const HIDDEN_GROUPS: readonly string[] = ['KND', '••••', '••••', '••••', '••••'];
+
+/** The whole story in three short beats. */
+const STEPS: readonly string[] = ['Make a key', 'Keep it where only you look', 'Paste it on any new device'];
+
+/**
+ * Recovery key. One vault card does the two jobs (make a key, or use one); everything else lives in a quiet
+ * "more" area underneath so the page stays simple.
+ */
 @Component({
   selector: 'app-session-recovery',
   standalone: true,
   imports: [
     FormsModule,
     RelativeTimePipe,
+    CountryPickerComponent,
     LucideKeyRound,
     LucideCopy,
     LucideCheck,
     LucideBell,
+    LucideEarth,
+    LucideLock,
+    LucideChevronDown,
     LucideShieldCheck,
     LucideRefreshCw,
+    LucideTriangleAlert,
   ],
   template: `
-    <div class="container py-5" style="max-width: 56rem;">
-      <div class="knd-eyebrow mb-1">Session &amp; Continuity</div>
-      <h1 class="display-6 fw-bold mb-2">Anonymous session recovery</h1>
-      <p class="knd-muted mb-4">
-        Kindred never asks for your email or password. Instead, your inbox, sent letters, and saved
-        moments belong to a cryptographic anonymous session stored in an <code>HttpOnly</code>
-        cookie.
-      </p>
+    <div class="info rk">
+      <header class="rk-head">
+        <p class="info__eyebrow">No email. No password.</p>
+        <h1 class="info__title">Your <em>recovery key</em></h1>
+        <p class="rk-head__lede">
+          Your mailbox lives in this browser. A key is how you take it to another device, or get it back.
+        </p>
+      </header>
 
-      <div class="alert alert-warning border-0 small p-3 mb-4" style="background-color: var(--knd-bg-surface); color: var(--knd-plum);">
-        <strong>Important:</strong> Clearing browser cookies or site data without first saving a
-        recovery code can permanently lose access to this anonymous identity. Kindred stores only
-        a cryptographic hash of your recovery code and cannot retrieve it once dismissed.
-      </div>
-
-      <div class="row g-4">
-        <!-- Generate / View Status -->
-        <div class="col-lg-6">
-          <section class="knd-card p-4 h-100">
-            <div class="d-flex align-items-center gap-2 mb-3">
-              <svg lucideKeyRound [size]="18" style="color: var(--knd-plum);"></svg>
-              <h2 class="h5 fw-bold mb-0">Back up this anonymous identity</h2>
-            </div>
-
-            @if (sessionService.session(); as s) {
-              <div class="small knd-muted mb-3">
-                <div>Session reference: <code>{{ s.sessionPublicId.slice(0, 13) }}…</code></div>
-                <div>
-                  Recovery code status:
-                  @if (s.hasRecoveryCode) {
-                    <strong style="color: var(--knd-teal);">Active ({{ s.recoveryHint }})</strong>
-                  } @else {
-                    <span>Not generated yet</span>
-                  }
-                </div>
-              </div>
-            }
-
-            <button
-              type="button"
-              class="btn knd-btn-plum w-100 mb-3"
-              [disabled]="generating()"
-              (click)="onGenerateCode()"
-            >
-              {{ generating() ? 'Generating…' : 'Generate new recovery code' }}
+      <section class="rk-card" [attr.data-mode]="mode()" aria-label="Recovery key">
+        <div class="rk-card__top">
+          <div class="rk-switch" role="tablist" aria-label="What would you like to do?">
+            <span class="rk-switch__thumb" aria-hidden="true"></span>
+            <button type="button" role="tab" [attr.aria-selected]="mode() === 'make'" (click)="mode.set('make')">
+              Make a key
             </button>
-
-            @if (generatedCode(); as gc) {
-              <div class="knd-card knd-bg-warm p-3 border-0">
-                <div class="small fw-semibold mb-1" style="color: var(--knd-plum);">
-                  Save this recovery code offline now:
-                </div>
-                <div class="d-flex align-items-center justify-content-between gap-2 bg-white p-2 px-3 rounded border mb-2">
-                  <code class="fs-6 fw-bold" style="color: var(--knd-plum);">{{ gc.recoveryCode }}</code>
-                  <button
-                    type="button"
-                    class="btn btn-sm knd-btn-outline-plum d-inline-flex align-items-center gap-1"
-                    (click)="copyCode(gc.recoveryCode)"
-                  >
-                    @if (copied()) {
-                      <svg lucideCheck [size]="14"></svg>
-                      <span>Copied</span>
-                    } @else {
-                      <svg lucideCopy [size]="14"></svg>
-                      <span>Copy</span>
-                    }
-                  </button>
-                </div>
-                <p class="small knd-muted mb-0">{{ gc.warning }}</p>
-              </div>
+            <button type="button" role="tab" [attr.aria-selected]="mode() === 'use'" (click)="mode.set('use')">
+              Use a key
+            </button>
+          </div>
+          @if (sessionService.session(); as s) {
+            @if (s.hasRecoveryCode) {
+              <span class="rk-pill rk-pill--on"><svg lucideCheck class="kd-ic" [size]="14"></svg> Key active {{ s.recoveryHint }}</span>
+            } @else {
+              <span class="rk-pill">No key yet</span>
             }
-          </section>
+          }
         </div>
 
-        <!-- Recover Existing Session -->
-        <div class="col-lg-6">
-          <section class="knd-card p-4 h-100">
-            <div class="d-flex align-items-center gap-2 mb-3">
-              <svg lucideRefreshCw [size]="18" style="color: var(--knd-teal);"></svg>
-              <h2 class="h5 fw-bold mb-0">Restore a previous session</h2>
+        <div class="rk-card__body">
+          <svg lucideKeyRound class="rk-card__watermark kd-ic" [size]="220" aria-hidden="true"></svg>
+
+          @if (mode() === 'make') {
+            <div class="rk-key" [class.is-live]="!!generatedCode()" role="status" aria-live="polite">
+              @for (part of groups(); track $index) {
+                <span class="rk-key__tile" [style.--i]="$index">{{ part }}</span>
+              }
             </div>
 
-            <p class="small knd-muted mb-3">
-              Enter a recovery code you saved previously. Because recovery codes are single-use for
-              safety, generate a fresh code after restoring.
-            </p>
-
-            <form (ngSubmit)="onRecover()">
-              <label for="recover-input" class="form-label small fw-semibold">Recovery code</label>
+            @if (generatedCode(); as gc) {
+              <p class="rk-card__hint rk-card__hint--warn">
+                <svg lucideTriangleAlert class="kd-ic" [size]="17"></svg>
+                Shown once. Copy it somewhere only you look.
+              </p>
+              <div class="rk-card__acts">
+                <button type="button" class="rk-btn rk-btn--light" (click)="copyCode(gc.recoveryCode)">
+                  @if (copied()) {
+                    <svg lucideCheck class="kd-ic" [size]="18"></svg> Copied
+                  } @else {
+                    <svg lucideCopy class="kd-ic" [size]="18"></svg> Copy key
+                  }
+                </button>
+                <button type="button" class="rk-btn rk-btn--line" [disabled]="generating()" (click)="onGenerateCode()">
+                  Make another
+                </button>
+              </div>
+            } @else {
+              <p class="rk-card__hint">
+                <svg lucideLock class="kd-ic" [size]="17"></svg>
+                We keep only a scrambled fingerprint, so nobody, not even us, can read it back.
+              </p>
+              <div class="rk-card__acts">
+                <button type="button" class="rk-btn rk-btn--light" [disabled]="generating()" (click)="onGenerateCode()">
+                  <svg lucideKeyRound class="kd-ic" [size]="18"></svg> {{ generating() ? 'Making it…' : 'Make my key' }}
+                </button>
+              </div>
+            }
+          } @else {
+            <form class="rk-use" (ngSubmit)="onRecover()">
+              <label class="rk-use__label" for="recover-input">Paste your key</label>
               <input
                 id="recover-input"
                 name="recoveryCode"
                 type="text"
-                class="form-control mb-3 font-monospace"
+                class="rk-use__input"
                 required
                 minlength="12"
+                autocomplete="off"
+                spellcheck="false"
                 [ngModel]="recoverInput()"
                 (ngModelChange)="recoverInput.set($event)"
                 placeholder="KND-XXXX-XXXX-XXXX-XXXX"
               />
-              <button
-                type="submit"
-                class="btn knd-btn-cta w-100"
-                [disabled]="recovering()"
-              >
-                {{ recovering() ? 'Restoring…' : 'Restore anonymous session' }}
-              </button>
-            </form>
-
-            @if (recoverNotice()) {
-              <div class="alert alert-success small mt-3 mb-0">{{ recoverNotice() }}</div>
-            }
-            @if (recoverError()) {
-              <div class="alert alert-danger small mt-3 mb-0">{{ recoverError() }}</div>
-            }
-          </section>
-        </div>
-
-        <!-- Preferences & Browser Push -->
-        <div class="col-lg-6">
-          <section class="knd-card p-4 h-100">
-            <div class="d-flex align-items-center gap-2 mb-3">
-              <svg lucideBell [size]="18" style="color: var(--knd-orange);"></svg>
-              <h2 class="h5 fw-bold mb-0">Region &amp; notification preferences</h2>
-            </div>
-
-            <div class="mb-3">
-              <label for="pref-region" class="form-label small fw-semibold">
-                Default origin region (optional)
-              </label>
-              <div class="d-flex gap-2">
-                <select
-                  id="pref-region"
-                  class="form-select"
-                  [ngModel]="preferredRegion()"
-                  (ngModelChange)="preferredRegion.set($event)"
-                >
-                  <option value="">Keep unspecified</option>
-                  @for (c of originOptions(); track c.code) {
-                    <option [value]="c.code">{{ c.name }}</option>
-                  }
-                </select>
-                <button
-                  type="button"
-                  class="btn btn-sm knd-btn-plum flex-shrink-0"
-                  (click)="saveRegion()"
-                >
-                  Save
+              <p class="rk-card__hint">A key works once. Make a fresh one after you restore.</p>
+              <div class="rk-card__acts">
+                <button type="submit" class="rk-btn rk-btn--light" [disabled]="recovering() || !recoverInput().trim()">
+                  <svg lucideRefreshCw class="kd-ic" [size]="18"></svg> {{ recovering() ? 'Restoring…' : 'Restore my mailbox' }}
                 </button>
               </div>
-            </div>
-
-            <hr style="border-color: var(--knd-border);" />
-
-            <div class="d-flex justify-content-between align-items-center gap-3">
-              <div>
-                <div class="fw-semibold small">Browser Web Push alerts</div>
-                <div class="small knd-muted">
-                  Status:
-                  @if (!push.supported()) {
-                    Not supported in this browser
-                  } @else if (push.subscribed()) {
-                    Enabled on this device
-                  } @else {
-                    Off (Inbox always receives updates)
-                  }
-                </div>
-              </div>
-              @if (push.supported()) {
-                @if (push.subscribed()) {
-                  <button
-                    type="button"
-                    class="btn btn-sm knd-btn-outline-plum"
-                    [disabled]="push.busy()"
-                    (click)="push.disableNotifications()"
-                  >
-                    Turn off
-                  </button>
-                } @else {
-                  <button
-                    type="button"
-                    class="btn btn-sm knd-btn-plum"
-                    [disabled]="push.busy()"
-                    (click)="enablePush()"
-                  >
-                    Enable
-                  </button>
-                }
+              @if (recoverNotice()) {
+                <p class="rk-msg rk-msg--ok" role="status">{{ recoverNotice() }}</p>
               }
-            </div>
-          </section>
+              @if (recoverError()) {
+                <p class="rk-msg rk-msg--bad" role="alert">{{ recoverError() }}</p>
+              }
+            </form>
+          }
         </div>
 
-        <!-- Blocks & Reset -->
-        <div class="col-lg-6">
-          <section class="knd-card p-4 h-100 d-flex flex-column justify-content-between">
-            <div>
-              <div class="d-flex align-items-center gap-2 mb-3">
-                <svg lucideShieldCheck [size]="18" style="color: var(--knd-plum);"></svg>
-                <h2 class="h5 fw-bold mb-0">Blocked participants ({{ blocks().length }})</h2>
-              </div>
+        <div class="rk-card__stub">
+          <span>{{ mode() === 'make' ? 'Shown once' : 'Works once' }}</span>
+          @if (sessionService.session(); as s) {
+            <span>Session {{ s.sessionPublicId.slice(0, 8) }}</span>
+          }
+        </div>
+      </section>
 
-              @if (blocks().length === 0) {
-                <p class="small knd-muted mb-3">
-                  You have not blocked any anonymous participants in this session.
-                </p>
+      <ol class="rk-steps" aria-label="How it works">
+        @for (step of steps; track step; let i = $index) {
+          <li><b>{{ i + 1 }}</b> {{ step }}</li>
+        }
+      </ol>
+
+      <p class="rk-warn">
+        <svg lucideTriangleAlert class="kd-ic" [size]="18"></svg>
+        Clear your browser data before saving a key and this mailbox is gone for good. We cannot bring it back.
+      </p>
+
+      <div class="rk-more">
+        <details class="rk-row">
+          <summary>
+            <svg lucideEarth class="kd-ic" [size]="19"></svg>
+            <span class="rk-row__name">Your country</span>
+            <span class="rk-row__state">{{ savedRegion() || 'Not set' }}</span>
+            <svg lucideChevronDown class="kd-ic rk-row__chev" [size]="18"></svg>
+          </summary>
+          <div class="rk-row__body">
+            <p class="info-card__fine">The default “writing from” country on your letters and questions.</p>
+            <div class="info-row">
+              <kd-country-picker label="Your country" placeholder="Your country…" [value]="preferredRegion()" (valueChange)="preferredRegion.set($event)" />
+              <button type="button" class="kd-btn kd-btn--soft" [disabled]="!preferredRegion()" (click)="saveRegion()">Save</button>
+            </div>
+          </div>
+        </details>
+
+        <details class="rk-row">
+          <summary>
+            <svg lucideBell class="kd-ic" [size]="19"></svg>
+            <span class="rk-row__name">Alerts</span>
+            <span class="rk-row__state">{{ !push.supported() ? 'Unavailable' : push.subscribed() ? 'On' : 'Off' }}</span>
+            <svg lucideChevronDown class="kd-ic rk-row__chev" [size]="18"></svg>
+          </summary>
+          <div class="rk-row__body">
+            <p class="info-card__fine">
+              @if (!push.supported()) {
+                This browser can’t show alerts. Replies still land in your mailbox.
+              } @else if (push.subscribed()) {
+                Alerts are on for this device.
               } @else {
-                <div class="d-flex flex-column gap-2 mb-3">
-                  @for (b of blocks(); track b.blockPublicId) {
-                    <div class="d-flex justify-content-between align-items-center p-2 px-3 rounded knd-bg-warm small">
-                      <div>
-                        <span class="fw-semibold">Blocked participant</span>
-                        <span class="knd-muted"> · {{ b.createdAt | relativeTime }}</span>
-                        @if (b.reason) {
-                          <div class="knd-muted">{{ b.reason }}</div>
-                        }
-                      </div>
-                      <button
-                        type="button"
-                        class="btn btn-sm knd-btn-outline-plum py-0 px-2"
-                        (click)="unblock(b.blockPublicId)"
-                      >
-                        Unblock
-                      </button>
-                    </div>
-                  }
+                Replies always land in your mailbox; alerts just tell you sooner.
+              }
+            </p>
+            @if (push.supported()) {
+              @if (push.subscribed()) {
+                <button type="button" class="kd-btn kd-btn--ghost" [disabled]="push.busy()" (click)="push.disableNotifications()">Turn alerts off</button>
+              } @else {
+                <button type="button" class="kd-btn kd-btn--soft" [disabled]="push.busy()" (click)="enablePush()">Turn alerts on</button>
+              }
+            }
+          </div>
+        </details>
+
+        <details class="rk-row">
+          <summary>
+            <svg lucideShieldCheck class="kd-ic" [size]="19"></svg>
+            <span class="rk-row__name">Blocked &amp; start over</span>
+            <span class="rk-row__state">{{ blocks().length }} blocked</span>
+            <svg lucideChevronDown class="kd-ic rk-row__chev" [size]="18"></svg>
+          </summary>
+          <div class="rk-row__body">
+            @if (blocks().length === 0) {
+              <p class="info-card__fine">You have not blocked anyone in this session.</p>
+            } @else {
+              <ul class="info-list">
+                @for (b of blocks(); track b.blockPublicId) {
+                  <li>
+                    <span>
+                      <strong>Blocked stranger</strong> · {{ b.createdAt | relativeTime }}
+                      @if (b.reason) {
+                        <small>{{ b.reason }}</small>
+                      }
+                    </span>
+                    <button type="button" class="kd-btn kd-btn--ghost" (click)="unblock(b.blockPublicId)">Unblock</button>
+                  </li>
+                }
+              </ul>
+            }
+
+            <div class="info-danger">
+              <div>
+                <strong>Start over on this browser</strong>
+                <p class="info-card__fine">Forgets this mailbox here and begins a brand new anonymous session. Save a key first if you want the old one back.</p>
+              </div>
+              @if (confirmReset()) {
+                <div class="info-danger__acts">
+                  <button type="button" class="kd-btn kd-btn--danger" (click)="resetSession()">Yes, start over</button>
+                  <button type="button" class="kd-btn kd-btn--ghost" (click)="confirmReset.set(false)">Keep it</button>
                 </div>
+              } @else {
+                <button type="button" class="kd-btn kd-btn--ghost" (click)="confirmReset.set(true)">Start fresh</button>
               }
             </div>
-
-            <div class="pt-3 border-top" style="border-color: var(--knd-border) !important;">
-              <div class="small knd-muted mb-2">
-                Want a completely clean slate on this browser?
-              </div>
-              <button
-                type="button"
-                class="btn btn-sm btn-outline-danger"
-                (click)="resetSession()"
-              >
-                Start fresh anonymous session
-              </button>
-            </div>
-          </section>
-        </div>
+          </div>
+        </details>
       </div>
     </div>
   `,
@@ -288,9 +270,17 @@ export class SessionRecoveryComponent implements OnInit {
   readonly push = inject(PushService);
   readonly meta = inject(MetadataService);
 
+  readonly steps = STEPS;
+  readonly mode = signal<KeyMode>('make');
   readonly generating = signal(false);
   readonly generatedCode = signal<GeneratedRecoveryCode | null>(null);
   readonly copied = signal(false);
+
+  /** The key split into its groups, or hidden placeholders until one is made. */
+  readonly groups = computed<readonly string[]>(() => {
+    const code = this.generatedCode()?.recoveryCode;
+    return code ? code.split('-') : HIDDEN_GROUPS;
+  });
 
   readonly recoverInput = signal('');
   readonly recovering = signal(false);
@@ -298,14 +288,12 @@ export class SessionRecoveryComponent implements OnInit {
   readonly recoverError = signal<string | null>(null);
 
   readonly preferredRegion = signal('');
+  readonly savedRegion = computed(() => this.sessionService.session()?.preferredRegion ?? '');
   readonly blocks = signal<BlockEntry[]>([]);
-
-  originOptions() {
-    return (this.meta.metadata()?.countries ?? []).filter((c) => c.code !== 'ANY');
-  }
+  readonly confirmReset = signal(false);
 
   async ngOnInit(): Promise<void> {
-    await this.meta.load();
+    await this.meta.load().catch((err: unknown) => console.error('Could not load platform metadata', err));
     await this.push.refreshStatus();
     const s = this.sessionService.session();
     if (s?.preferredRegion) {
@@ -317,8 +305,8 @@ export class SessionRecoveryComponent implements OnInit {
   async loadBlocks(): Promise<void> {
     try {
       this.blocks.set(await this.api.listBlocks());
-    } catch {
-      // ignore
+    } catch (err) {
+      console.warn('[kindred] could not load the blocked list', err);
     }
   }
 
@@ -330,7 +318,7 @@ export class SessionRecoveryComponent implements OnInit {
     } catch (err) {
       this.toast.show({
         tone: 'danger',
-        title: 'Could not generate recovery code',
+        title: 'Could not make a recovery key',
         message: extractErrorMessage(err),
       });
     } finally {
@@ -339,9 +327,12 @@ export class SessionRecoveryComponent implements OnInit {
   }
 
   async copyCode(code: string): Promise<void> {
-    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+    try {
       await navigator.clipboard.writeText(code);
       this.copied.set(true);
+    } catch (err) {
+      console.warn('[kindred] clipboard unavailable', err);
+      this.toast.show({ tone: 'warning', title: 'Could not copy', message: 'Select the key and copy it by hand.' });
     }
   }
 
@@ -359,12 +350,9 @@ export class SessionRecoveryComponent implements OnInit {
       this.generatedCode.set(null);
       this.socket.reconnect();
       await this.loadBlocks();
-      this.toast.show({
-        tone: 'success',
-        title: 'Anonymous session restored',
-      });
+      this.toast.show({ tone: 'success', title: 'Your mailbox is back' });
     } catch (err) {
-      this.recoverError.set(extractErrorMessage(err, 'Invalid or expired recovery code.'));
+      this.recoverError.set(extractErrorMessage(err, 'That key is not valid, or it was already used.'));
     } finally {
       this.recovering.set(false);
     }
@@ -372,16 +360,10 @@ export class SessionRecoveryComponent implements OnInit {
 
   async saveRegion(): Promise<void> {
     try {
-      await this.sessionService.updatePreferences({
-        preferredRegion: this.preferredRegion(),
-      });
-      this.toast.show({ tone: 'success', title: 'Region preference updated' });
+      await this.sessionService.updatePreferences({ preferredRegion: this.preferredRegion() });
+      this.toast.show({ tone: 'success', title: 'Country saved' });
     } catch (err) {
-      this.toast.show({
-        tone: 'danger',
-        title: 'Update failed',
-        message: extractErrorMessage(err),
-      });
+      this.toast.show({ tone: 'danger', title: 'Could not save', message: extractErrorMessage(err) });
     }
   }
 
@@ -389,7 +371,7 @@ export class SessionRecoveryComponent implements OnInit {
     const res = await this.push.enableNotifications();
     this.toast.show({
       tone: res.enabled ? 'success' : 'info',
-      title: res.enabled ? 'Browser notifications enabled' : 'Inbox notifications active',
+      title: res.enabled ? 'Alerts are on' : 'Replies still land in your mailbox',
       message: res.reason,
     });
   }
@@ -398,13 +380,9 @@ export class SessionRecoveryComponent implements OnInit {
     try {
       await this.api.unblock(blockPublicId);
       await this.loadBlocks();
-      this.toast.show({ tone: 'info', title: 'Participant unblocked' });
+      this.toast.show({ tone: 'info', title: 'Unblocked' });
     } catch (err) {
-      this.toast.show({
-        tone: 'danger',
-        title: 'Could not unblock',
-        message: extractErrorMessage(err),
-      });
+      this.toast.show({ tone: 'danger', title: 'Could not unblock', message: extractErrorMessage(err) });
     }
   }
 
@@ -412,18 +390,12 @@ export class SessionRecoveryComponent implements OnInit {
     try {
       await this.sessionService.resetSession();
       this.generatedCode.set(null);
+      this.confirmReset.set(false);
       this.socket.reconnect();
       await this.loadBlocks();
-      this.toast.show({
-        tone: 'info',
-        title: 'Started fresh anonymous session',
-      });
+      this.toast.show({ tone: 'info', title: 'Started fresh' });
     } catch (err) {
-      this.toast.show({
-        tone: 'danger',
-        title: 'Could not reset session',
-        message: extractErrorMessage(err),
-      });
+      this.toast.show({ tone: 'danger', title: 'Could not start over', message: extractErrorMessage(err) });
     }
   }
 }

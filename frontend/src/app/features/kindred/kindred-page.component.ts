@@ -1,72 +1,63 @@
+import { Location } from '@angular/common';
 import {
   AfterViewInit,
   Component,
   DestroyRef,
   ElementRef,
-  Injector,
   NgZone,
-  afterNextRender,
   computed,
+  effect,
   inject,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRouteSnapshot, NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import {
-  LucideArrowRight,
-  LucideChevronDown,
   LucideDynamicIcon,
   LucideEarth,
   LucideFeather,
-  LucideHand,
+  LucideArrowRight,
   LucideHandHeart,
+  LucideHeartHandshake,
   LucideInbox,
   LucideKeyRound,
-  LucideLayoutGrid,
   LucideMail,
   LucideMailOpen,
-  LucidePin,
-  LucideShieldCheck,
-  LucideVenetianMask,
   type LucideIconInput,
 } from '@lucide/angular';
 import { filter } from 'rxjs';
-import { type LettersSub, type RoomTab, readRoomData, roomPath } from '../../core/kindred/room';
+import { type LettersSub, type RoomTab, assertNever, readRoomData, roomPath } from '../../core/kindred/room';
 import { RoomService } from '../../core/kindred/room.service';
-import { KindredApiService } from '../../core/services/kindred-api.service';
-import { SessionService } from '../../core/services/session.service';
 import { SheetComponent } from '../../shared/components/sheet.component';
-import { RevealDirective } from '../../shared/directives/reveal.directive';
 import { ComposeSheetComponent } from './compose-sheet.component';
 import { FloatingNotesComponent } from './floating-notes.component';
 import { HeroRainComponent } from './hero-rain.component';
+import { HeroSealsComponent } from './hero-seals.component';
 import { KindnessAskComponent } from './kindness-ask.component';
 import { KindnessGiveComponent } from './kindness-give.component';
 import { LetterComposerComponent } from './letter-composer.component';
+import { LetterJourneyComponent } from './letter-journey.component';
 import { LettersReadComponent } from './letters-read.component';
 import { MailboxPanelComponent } from './mailbox-panel.component';
-import { WallFeedComponent } from './wall-feed.component';
+import { RequestSheetComponent } from './request-sheet.component';
+import { WallSectionComponent } from './wall-section.component';
 import { WorldPanelComponent } from './world-panel.component';
 
-/** One row per place in the side rail. Letters and kindness are one row each; their two views are switched inside the panel. */
-type RailId = 'wall' | 'world' | 'letters' | 'kindness' | 'mailbox';
+/** One door per place in the mailroom. Letters and kindness are one door each; their two views are switched inside. */
+type RailId = 'world' | 'letters' | 'kindness' | 'mailbox';
 
 interface RailItem {
   id: RailId;
   label: string;
   hint: string;
   icon: LucideIconInput;
-  /** Door colour in the side rail. */
+  /** Door colour. */
   tone: 'wine' | 'navy' | 'blush';
   tab: RoomTab;
-  /** The panel view this row opens first. */
+  /** The panel view this door opens first. */
   sub?: LettersSub;
-}
-
-interface RailGroup {
-  label: string;
-  items: readonly RailItem[];
 }
 
 interface SubView {
@@ -74,77 +65,31 @@ interface SubView {
   label: string;
 }
 
-const RAIL_GROUPS: readonly RailGroup[] = [
-  {
-    label: 'Browse',
-    items: [
-      { id: 'wall', label: 'Wall', hint: 'Everything, mixed', icon: LucideLayoutGrid, tone: 'wine', tab: 'wall' },
-      { id: 'world', label: 'Ask the world', hint: 'Questions for strangers', icon: LucideEarth, tone: 'navy', tab: 'world' },
-    ],
-  },
-  {
-    label: 'Letters & kindness',
-    items: [
-      { id: 'letters', label: 'Letters', hint: 'Read or write a letter', icon: LucideMail, tone: 'navy', tab: 'letters', sub: 'read' },
-      { id: 'kindness', label: 'Kindness', hint: 'Ask or give help', icon: LucideHandHeart, tone: 'wine', tab: 'letters', sub: 'ask' },
-    ],
-  },
-  {
-    label: 'You',
-    items: [{ id: 'mailbox', label: 'Mailbox', hint: 'What came back', icon: LucideInbox, tone: 'blush', tab: 'mailbox' }],
-  },
+const RAIL_ITEMS: readonly RailItem[] = [
+  { id: 'world', label: 'Ask the world', hint: 'Questions for strangers', icon: LucideEarth, tone: 'navy', tab: 'world' },
+  { id: 'letters', label: 'Letters', hint: 'Read a stranger’s letter, or write one', icon: LucideMail, tone: 'navy', tab: 'letters', sub: 'read' },
+  { id: 'kindness', label: 'Kindness', hint: 'Ask for warm words, or give some', icon: LucideHandHeart, tone: 'wine', tab: 'letters', sub: 'ask' },
+  { id: 'mailbox', label: 'Mailbox', hint: 'What came back to you', icon: LucideInbox, tone: 'blush', tab: 'mailbox' },
 ];
 
 const LETTER_VIEWS: readonly SubView[] = [
   { id: 'read', label: 'Read' },
   { id: 'write', label: 'Write' },
 ];
-const KINDNESS_VIEWS: readonly SubView[] = [
-  { id: 'ask', label: 'Ask for kindness' },
-  { id: 'give', label: 'Give kindness' },
-];
-
-const RAIL_ITEMS: readonly RailItem[] = RAIL_GROUPS.flatMap((g) => g.items);
-const QUICK_IDS: readonly RailId[] = ['letters', 'kindness', 'mailbox'];
-
-interface PledgeDef {
+/** Kindness has two windows, one for each way round; each one offers a button that opens the other. */
+interface KindnessView {
+  id: LettersSub;
   title: string;
-  text: string;
-  cta: string;
-  link: string;
+  subtitle: string;
+  /** The label and icon of the button that leads to this window from the other one. */
+  label: string;
   icon: LucideIconInput;
 }
 
-const PLEDGES: readonly PledgeDef[] = [
-  {
-    title: 'Anonymous by design',
-    text: 'No names, emails or numbers — ever. You are a stranger here, and so is everyone else.',
-    cta: 'How we stay anonymous',
-    link: '/safety',
-    icon: LucideVenetianMask,
-  },
-  {
-    title: 'Every word is checked',
-    text: 'Letters, notes and questions are moderated for safety before anyone sees them.',
-    cta: 'How checking works',
-    link: '/safety',
-    icon: LucideShieldCheck,
-  },
-  {
-    title: 'Replies need your yes',
-    text: 'Nobody can start a conversation with you uninvited. You choose who writes back.',
-    cta: 'Your privacy',
-    link: '/privacy',
-    icon: LucideHand,
-  },
-  {
-    title: 'Strangers, everywhere',
-    text: 'Letters and questions cross borders every day — kindness from people you will never meet.',
-    cta: 'About Kindred',
-    link: '/about',
-    icon: LucideEarth,
-  },
-];
+const KINDNESS_VIEWS: Readonly<Record<'ask' | 'give', KindnessView>> = {
+  ask: { id: 'ask', title: 'Ask for kindness', subtitle: 'Tell us what would help. A stranger answers.', label: 'Ask for kindness', icon: LucideHandHeart },
+  give: { id: 'give', title: 'Give kindness', subtitle: 'Answer someone who asked for warm words.', label: 'Give kindness', icon: LucideHeartHandshake },
+};
 
 const PILE_WORDS = [
   'you matter',
@@ -175,12 +120,14 @@ const PILE_WORDS = [
   imports: [
     RouterOutlet,
     RouterLink,
-    RevealDirective,
     SheetComponent,
     ComposeSheetComponent,
+    RequestSheetComponent,
     HeroRainComponent,
+    HeroSealsComponent,
+    WallSectionComponent,
+    LetterJourneyComponent,
     FloatingNotesComponent,
-    WallFeedComponent,
     LettersReadComponent,
     LetterComposerComponent,
     KindnessAskComponent,
@@ -189,57 +136,73 @@ const PILE_WORDS = [
     MailboxPanelComponent,
     LucideDynamicIcon,
     LucideArrowRight,
-    LucideChevronDown,
     LucideKeyRound,
     LucideMailOpen,
     LucideFeather,
     LucideHandHeart,
-    LucidePin,
-    LucideShieldCheck,
-    LucideVenetianMask,
+    LucideHeartHandshake,
   ],
   templateUrl: './kindred-page.component.html',
 })
 export class KindredPageComponent implements AfterViewInit {
   private readonly router = inject(Router);
-  private readonly session = inject(SessionService);
-  private readonly api = inject(KindredApiService);
+  private readonly location = inject(Location);
   private readonly zone = inject(NgZone);
-  private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
   readonly room = inject(RoomService);
 
   readonly pileWords = PILE_WORDS;
-  readonly pledges = PLEDGES;
-  readonly railGroups = RAIL_GROUPS;
-  readonly quickItems = RAIL_ITEMS.filter((item) => QUICK_IDS.includes(item.id));
+  /** The four doors on the hero. */
+  readonly doors = RAIL_ITEMS;
 
   /** Panels mount on first visit and then stay alive so drafts survive tab switches. */
   readonly visitedTabs = signal<ReadonlySet<RoomTab>>(new Set());
   readonly visitedSubs = signal<ReadonlySet<LettersSub>>(new Set());
+  /** The URL says a mailroom door is open (/letters, /perspectives, /inbox, …). */
+  readonly mailroomOpen = signal(false);
   readonly sheetOpen = signal(false);
   readonly sheetLabel = signal('Details');
   readonly sheetWide = signal(false);
   readonly fabShown = signal(false);
-  readonly pickerOpen = signal(false);
-  readonly unread = computed(() => this.session.session()?.unreadNotifications ?? 0);
+  /**
+   * Detail sheets and the compose sheet open on top of the mailroom; the mailroom steps aside while they do
+   * (it stays mounted, so drafts and scroll state survive) instead of stacking two dialogs.
+   */
+  readonly roomShown = computed(() => this.mailroomOpen() && !this.sheetOpen() && !this.room.composeOpen());
   readonly hereId = computed<RailId>(() => {
     const tab = this.room.tab();
-    if (tab !== 'letters') return tab;
-    return this.room.sub() === 'ask' || this.room.sub() === 'give' ? 'kindness' : 'letters';
+    switch (tab) {
+      case 'world':
+        return 'world';
+      case 'mailbox':
+        return 'mailbox';
+      case 'letters':
+        return this.room.sub() === 'ask' || this.room.sub() === 'give' ? 'kindness' : 'letters';
+      case 'wall':
+        return 'world';
+      default:
+        return assertNever(tab);
+    }
   });
   readonly here = computed(() => RAIL_ITEMS.find((item) => item.id === this.hereId()) ?? RAIL_ITEMS[0]);
-  /** The two views inside whichever letters/kindness row is open. */
-  readonly innerViews = computed(() => (this.hereId() === 'kindness' ? KINDNESS_VIEWS : LETTER_VIEWS));
-  private readonly waiting = signal<Partial<Record<RailId, number>>>({});
+  readonly letterViews = LETTER_VIEWS;
+  /** Kindness: the window that is open, and the button that leads to the other one. */
+  private readonly kindnessNow = computed(() => (this.room.sub() === 'give' ? KINDNESS_VIEWS.give : KINDNESS_VIEWS.ask));
+  readonly otherKindness = computed(() => (this.room.sub() === 'give' ? KINDNESS_VIEWS.ask : KINDNESS_VIEWS.give));
+  /** Kindness shows asking and giving side by side in one window, so it keeps one title. */
+  readonly title = computed(() => this.here().label);
+  readonly subtitle = computed(() => this.here().hint);
+  /** Ask and Give both live in the kindness window; either route shows it. */
+  readonly kindnessSeen = computed(() => this.visitedSubs().has('ask') || this.visitedSubs().has('give'));
+  readonly kindnessOpen = computed(() => this.room.sub() === 'ask' || this.room.sub() === 'give');
 
-  private readonly roomEl = viewChild.required<ElementRef<HTMLElement>>('roomSection');
   private readonly heroEl = viewChild.required<ElementRef<HTMLElement>>('hero');
-  private readonly mobileBarEl = viewChild.required<ElementRef<HTMLElement>>('mobileBar');
+  private readonly mainEl = viewChild<ElementRef<HTMLElement>>('mmMain');
+  private readonly wall = viewChild.required(WallSectionComponent);
   private backgroundUrl: string | null = null;
   private firstSync = true;
-  /** Set by a rail click so only that navigation re-aligns the panel (not sheet closes or Back). */
-  private alignAfterNav = false;
+  /** True while the only history entry added since the home page is this open mailroom, so Close can simply go Back. */
+  private backable = false;
 
   constructor() {
     this.router.events
@@ -248,49 +211,55 @@ export class KindredPageComponent implements AfterViewInit {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe(() => this.sync());
+
+    // Every switch of door or view starts that panel from its top.
+    effect(() => {
+      this.room.tab();
+      this.room.sub();
+      untracked(() =>
+        queueMicrotask(() => {
+          const main = this.mainEl()?.nativeElement;
+          if (main) main.scrollTop = 0;
+        }),
+      );
+    });
   }
 
   ngAfterViewInit(): void {
     this.sync();
     this.watchFab();
-    void this.loadWaiting();
   }
 
-  /** Mailbox shows unread replies; Letters and Kindness show how many letters and requests are waiting. */
-  count(id: RailId): number {
-    return id === 'mailbox' ? this.unread() : (this.waiting()[id] ?? 0);
+  /** A seal on the hero: opens that door's own window. Close then simply goes Back. */
+  openById(id: string): void {
+    const item = RAIL_ITEMS.find((candidate) => candidate.id === id);
+    if (!item) return;
+    this.backable = this.router.url.split(/[?#]/)[0] === '/';
+    this.room.go(item.tab, item.sub);
   }
 
-  /** Switches between Read/Write (or Ask/Give) inside the open row, keeping the panel's start in view. */
+  /** Switches between Read/Write (or Ask/Give) inside the open door. */
   pickView(view: LettersSub): void {
     if (view === this.room.sub() && this.room.tab() === 'letters') return;
-    this.alignAfterNav = true;
     this.room.go('letters', view, { replace: true });
   }
 
-  /** Position of a row in the rail, used to stagger the doors as they appear. */
-  doorNo(item: RailItem): number {
-    return RAIL_ITEMS.indexOf(item);
-  }
-
-  /** Every pick — including the place you are already in — shows that section from its top. */
-  go(item: RailItem): void {
-    this.pickerOpen.set(false);
-    if (item.id === this.hereId() && !this.sheetOpen()) {
-      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      afterNextRender(() => this.showPanelStart(reduce ? 'instant' : 'smooth'), { injector: this.injector });
+  closeRoom(): void {
+    if (this.backable) {
+      this.backable = false;
+      this.location.back();
       return;
     }
-    this.alignAfterNav = true;
-    this.room.go(item.tab, item.sub, { replace: true });
-  }
-
-  openMailroom(tab: RoomTab = 'wall', sub?: LettersSub): void {
-    this.room.go(tab, sub, { scroll: true });
+    void this.router.navigateByUrl('/', { replaceUrl: true });
   }
 
   closeSheet(): void {
     void this.router.navigateByUrl(this.backgroundUrl ?? roomPath(this.room.tab(), this.room.sub()));
+  }
+
+  /** The "Browse the wall" button in the hero. */
+  browseWall(): void {
+    this.wall().scrollIntoView();
   }
 
   private sync(): void {
@@ -309,60 +278,21 @@ export class KindredPageComponent implements AfterViewInit {
 
     const url = this.router.url;
     const path = url.split(/[?#]/)[0];
-    // A link inside a sheet (e.g. "Write a letter" on About) should land the visitor in the room;
-    // closing the sheet or pressing Back returns to the exact scroll position instead.
-    const leftSheetForNewPlace = this.sheetOpen() && !data.sheet && url !== this.backgroundUrl && path !== '/';
-
     this.sheetOpen.set(data.sheet);
     if (data.sheet) {
       this.sheetLabel.set((leaf.title ?? 'Details').replace(/\s+—\s+Kindred$/, ''));
       this.sheetWide.set(leaf.data['wide'] === true);
+      this.backable = false;
     } else {
       this.backgroundUrl = url;
+      // Any route other than the home page is a mailroom door, so a shared /letters link opens straight into it.
+      this.mailroomOpen.set(path !== '/');
     }
-
-    const deepLink = this.firstSync && !data.sheet && path !== '/';
     this.firstSync = false;
-    const align = this.alignAfterNav;
-    this.alignAfterNav = false;
-    if (this.room.consumeScroll() || deepLink || leftSheetForNewPlace) {
-      afterNextRender(() => this.scrollToRoom(), { injector: this.injector });
-    } else if (align && !data.sheet) {
-      afterNextRender(() => this.showPanelStart(), { injector: this.injector });
-    }
-  }
 
-  private async loadWaiting(): Promise<void> {
-    const [letters, kindness] = await Promise.allSettled([
-      this.api.getLetterQueueStats(),
-      this.api.getKindnessSummary(),
-    ]);
-    const next: Partial<Record<RailId, number>> = {};
-    if (letters.status === 'fulfilled') next.letters = letters.value.pendingStrangerLetters;
-    else console.warn('[kindred] rail: letter queue count unavailable', letters.reason);
-    if (kindness.status === 'fulfilled') next.kindness = kindness.value.openRequestsCount;
-    else console.warn('[kindred] rail: open kindness count unavailable', kindness.reason);
-    this.waiting.set(next);
-  }
-
-  private scrollToRoom(): void {
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    this.roomEl().nativeElement.scrollIntoView({ behavior: reduce ? 'instant' : 'smooth', block: 'start' });
-  }
-
-  /** Lines the open panel's top up just under whatever is stuck to the top of the screen. */
-  private showPanelStart(behavior: ScrollBehavior = 'instant'): void {
-    // The stage, not the panel: the panel's slide-in translate would skew the measurement.
-    const stage = this.roomEl().nativeElement.querySelector<HTMLElement>('.room-stage');
-    if (!stage) return;
-    const bar = this.mobileBarEl().nativeElement;
-    const pill = document.querySelector<HTMLElement>('.kd-pill');
-    const stuckBottom =
-      bar.offsetParent !== null ? bar.getBoundingClientRect().bottom : (pill?.getBoundingClientRect().bottom ?? 0);
-    const offset = stage.getBoundingClientRect().top - stuckBottom - 16;
-    if (Math.abs(offset) > 4) {
-      // A switch uses 'instant' to override the page-wide smooth scrolling, which made it look like a random slide.
-      window.scrollTo({ top: window.scrollY + offset, behavior });
+    // Something pinned from the compose sheet asks to be seen: open the wall right where it landed.
+    if (this.room.consumeScroll() && !data.sheet && path === '/') {
+      this.wall().expand();
     }
   }
 

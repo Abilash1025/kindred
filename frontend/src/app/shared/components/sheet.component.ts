@@ -4,6 +4,8 @@ import {
   ElementRef,
   OnDestroy,
   effect,
+  signal,
+  untracked,
   inject,
   input,
   output,
@@ -14,6 +16,9 @@ import { LucideX } from '@lucide/angular';
 const FOCUSABLE =
   'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+/** Matches the closing animation in kd-home.css. */
+const CLOSE_MS = 240;
+
 let openSheets = 0;
 
 /** Modal sheet: centred card on desktop, bottom sheet with a drag grip on phones. */
@@ -23,12 +28,13 @@ let openSheets = 0;
   imports: [LucideX],
   host: { '(document:keydown)': 'onKeydown($event)' },
   template: `
-    <div class="kd-sheet" [hidden]="!open()">
+    <div class="kd-sheet" [class.is-closing]="closing()" [hidden]="!mounted()">
       <div class="kd-sheet__scrim" (click)="requestClose()"></div>
       <div
         #panel
         class="kd-sheet__panel"
         [class.kd-sheet__panel--wide]="wide()"
+        [class.kd-sheet__panel--xl]="xl()"
         role="dialog"
         aria-modal="true"
         [attr.aria-label]="label()"
@@ -49,6 +55,8 @@ export class SheetComponent implements OnDestroy {
 
   readonly open = input(false);
   readonly wide = input(false);
+  /** Near full-screen workspace: its content manages its own scrolling and padding. */
+  readonly xl = input(false);
   readonly label = input('Dialog');
   readonly closed = output<void>();
 
@@ -56,13 +64,21 @@ export class SheetComponent implements OnDestroy {
   private readonly body = viewChild.required<ElementRef<HTMLElement>>('body');
   private readonly closeBtn = viewChild.required<ElementRef<HTMLButtonElement>>('closeBtn');
 
+  /** The dialog stays in the page while it plays its closing animation, so both halves of a hand-over are smooth. */
+  protected readonly mounted = signal(false);
+  protected readonly closing = signal(false);
+  private closeTimer: ReturnType<typeof setTimeout> | null = null;
+
   private locked = false;
   private returnFocus: HTMLElement | null = null;
 
   constructor() {
     effect(() => {
-      if (this.open()) this.onOpened();
-      else this.onClosed();
+      const open = this.open();
+      untracked(() => {
+        if (open) this.onOpened();
+        else this.onClosed();
+      });
     });
   }
 
@@ -101,10 +117,15 @@ export class SheetComponent implements OnDestroy {
   }
 
   ngOnDestroy(): void {
+    if (this.closeTimer) clearTimeout(this.closeTimer);
     this.unlock();
   }
 
   private onOpened(): void {
+    if (this.closeTimer) clearTimeout(this.closeTimer);
+    this.closeTimer = null;
+    this.closing.set(false);
+    this.mounted.set(true);
     if (!this.locked) {
       this.locked = true;
       openSheets++;
@@ -117,6 +138,14 @@ export class SheetComponent implements OnDestroy {
   }
 
   private onClosed(): void {
+    if (this.mounted() && !this.closing()) {
+      this.closing.set(true);
+      this.closeTimer = setTimeout(() => {
+        this.closeTimer = null;
+        this.closing.set(false);
+        this.mounted.set(false);
+      }, CLOSE_MS);
+    }
     if (!this.locked) return;
     this.unlock();
     this.returnFocus?.focus({ preventScroll: true });

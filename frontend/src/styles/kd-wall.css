@@ -1394,69 +1394,6 @@
   pointer-events: none;
 }
 
-/* ───────── footer ───────── */
-.foot {
-  overflow: hidden;
-  padding-top: clamp(28px, 4vw, 56px);
-}
-
-.foot__row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 18px;
-}
-
-.foot__line {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-weight: 650;
-}
-
-.foot__line .kd-ic {
-  font-size: 20px;
-  color: var(--burgundy);
-}
-
-.foot__links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.foot__links a {
-  padding: 9px 16px;
-  border-radius: 999px;
-  background: var(--surface);
-  font-size: 14.5px;
-  font-weight: 600;
-  color: var(--ink-soft);
-  transition:
-    background-color 0.25s,
-    color 0.25s;
-}
-
-.foot__links a:hover {
-  background: var(--navy);
-  color: #fff;
-}
-
-.foot__mark {
-  margin: clamp(20px, 3vw, 40px) 0 -0.2em;
-  font-family: var(--font-body);
-  font-size: clamp(110px, 24vw, 360px);
-  font-weight: 850;
-  line-height: 0.8;
-  letter-spacing: -0.07em;
-  text-align: center;
-  color: transparent;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--burgundy) 20%, #fff), #fff 92%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  user-select: none;
-}
 
 /* ───────── responsive ───────── */
 @media (max-width: 1180px) {
@@ -1649,10 +1586,6 @@
     font-size: 21px;
   }
 
-  .foot__row {
-    flex-direction: column;
-    align-items: flex-start;
-  }
 }
 
 @media (max-width: 440px) {

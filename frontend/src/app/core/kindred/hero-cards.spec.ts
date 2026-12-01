@@ -1,4 +1,4 @@
-import { type HeroCard, SURPRISE_NOTES, clip, isRealCard, mixHeroQueue, pickSurprise, shuffled, trimPartialWord } from './hero-cards';
+import { type HeroCard, SURPRISE_NOTES, buildHeroQueue, clip, filterHeroCards, isRealCard, mixHeroQueue, pickSurprise, shuffled, trimPartialWord } from './hero-cards';
 
 const letter = (n: number): HeroCard => ({
   kind: 'letter',
@@ -8,8 +8,17 @@ const letter = (n: number): HeroCard => ({
   body: `The whole of letter ${n}.`,
   stamp: 'Gratitude',
   place: `Place ${n}`,
+  country: n % 2 === 0 ? 'JP' : 'PT',
 });
-const question = (n: number): HeroCard => ({ kind: 'question', id: `q${n}`, title: `Q${n}?`, answers: n, place: 'Kyoto' });
+const question = (n: number): HeroCard => ({
+  kind: 'question',
+  id: `q${n}`,
+  title: `Q${n}?`,
+  answers: n,
+  place: 'Kyoto',
+  country: 'JP',
+});
+const request = (n: number): HeroCard => ({ kind: 'request', id: `r${n}`, note: 'Rough week.', label: 'Encouragement', category: 'GENERAL_ENCOURAGEMENT', promptNote: null });
 const word = (text: string): HeroCard => ({ kind: 'word', id: `w-${text}`, text });
 
 describe('hero cards', () => {
@@ -120,5 +129,24 @@ describe('trimPartialWord', () => {
 
   it('handles a single cut word', () => {
     expect(trimPartialWord('hell')).toBe('hell…');
+  });
+});
+
+describe('wall filter', () => {
+  const cards = [letter(1), letter(2), question(1), request(1), word('hi')];
+
+  it('keeps only real cards of the chosen kind', () => {
+    expect(filterHeroCards(cards, 'letter', '').map((c) => c.id)).toEqual(['l1', 'l2']);
+    expect(filterHeroCards(cards, 'all', '').map((c) => c.id)).toEqual(['l1', 'l2', 'q1', 'r1']);
+  });
+
+  it('drops kindness requests when a country is chosen', () => {
+    expect(filterHeroCards(cards, 'all', 'JP').map((c) => c.id)).toEqual(['l2', 'q1']);
+  });
+
+  it('mixes in kind words only when nothing is filtered', () => {
+    const real = [letter(1), question(1)];
+    expect(buildHeroQueue(real, [word('a')], true).map((c) => c.kind)).toEqual(['letter', 'question']);
+    expect(buildHeroQueue(real, [word('a')], false).some((c) => c.kind === 'word')).toBe(true);
   });
 });

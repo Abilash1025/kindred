@@ -1,6 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Subject } from 'rxjs';
+import type { OpenKindnessRequestItem } from '../models/kindred.models';
 import type { ComposeKind } from './compose';
 import { type LettersSub, type RoomRouteData, type RoomTab, roomPath } from './room';
 import type { WallItem } from './wall';
@@ -15,6 +16,9 @@ export class RoomService {
   readonly focusAsk = signal(false);
   readonly composeOpen = signal(false);
   readonly composeKind = signal<ComposeKind | null>(null);
+
+  /** The one kindness request the visitor tapped on the wall; shown alone in its own window. */
+  readonly requestOpen = signal<Pick<OpenKindnessRequestItem, 'publicId' | 'category' | 'promptNote'> | null>(null);
 
   private readonly pinnedSubject = new Subject<WallItem>();
   /** Items the visitor just created that should appear on the wall straight away. */
@@ -49,6 +53,14 @@ export class RoomService {
 
   closeCompose(): void {
     this.composeOpen.set(false);
+  }
+
+  openRequest(request: Pick<OpenKindnessRequestItem, 'publicId' | 'category' | 'promptNote'>): void {
+    this.requestOpen.set(request);
+  }
+
+  closeRequest(): void {
+    this.requestOpen.set(null);
   }
 
   pin(item: WallItem): void {

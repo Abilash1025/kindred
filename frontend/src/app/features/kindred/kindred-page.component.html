@@ -1,28 +1,38 @@
 <main id="top">
-  <!-- hero · gravity pile -->
+  <!-- hero · copy on the left, four wax seals in one column with kind words raining down both sides -->
   <section class="hero kd-wrap" #hero>
     <div class="hero__copy">
-      <p class="hero__kicker">
-        <svg lucideVenetianMask class="kd-ic" [size]="18"></svg> Anonymous · no sign-up · every word checked
-      </p>
       <h1 class="hero__brand">kindred</h1>
       <p class="hero__title">Kind words are light, <em>but they land.</em></p>
       <p class="hero__line">
-        The words in this pile are the kind strangers leave here every day. Pick one up and throw it — then leave one of your own.
+        Your letters follow you, not your phone. Save a recovery key to get your mailbox back anywhere.
       </p>
+      <a class="hero__recovery" routerLink="/session-recovery">
+        <svg lucideKeyRound class="kd-ic" [size]="19"></svg> How the recovery key works
+      </a>
       <div class="hero__actions">
         <button type="button" class="kd-btn kd-btn--primary hero__cta" (click)="room.openCompose()">
           <svg lucideFeather class="kd-ic" [size]="19"></svg> Say something kind
         </button>
-        <button type="button" class="kd-btn kd-btn--ghost" (click)="openMailroom()">
-          <svg lucideMailOpen class="kd-ic" [size]="19"></svg> Open the mailroom
+        <button type="button" class="kd-btn kd-btn--ghost" (click)="browseWall()">
+          <svg lucideMailOpen class="kd-ic" [size]="19"></svg> Browse the wall
         </button>
       </div>
     </div>
-    <div class="hero__pile">
-      <kd-hero-rain [words]="pileWords" (browse)="openMailroom()" />
+
+    <div class="hero__stage">
+      <div class="hero__flow">
+        <kd-hero-rain variant="flow" solids=".seal-row" [words]="pileWords" />
+      </div>
+      <kd-hero-seals [doors]="doors" (pick)="openById($event)" />
     </div>
   </section>
+
+  <!-- the wall · filters above a heap of falling real cards; See more makes the heap taller -->
+  <kd-wall-section [words]="pileWords" />
+
+  <!-- a letter's journey, told as you scroll -->
+  <kd-letter-journey />
 
   <!-- floating notes -->
   <section class="kd-section notes-section" id="notes">
@@ -35,180 +45,11 @@
           <button type="button" class="kd-btn kd-btn--primary" (click)="room.openCompose('note')">
             <svg lucideFeather class="kd-ic" [size]="19"></svg> Leave one
           </button>
-          <button type="button" class="kd-btn kd-btn--ghost" (click)="openMailroom('letters', 'ask')">
+          <button type="button" class="kd-btn kd-btn--ghost" (click)="openById('kindness')">
             <svg lucideHandHeart class="kd-ic" [size]="19"></svg> Ask for one
           </button>
         </div>
       </kd-floating-notes>
-    </div>
-  </section>
-
-  <!-- the mailroom -->
-  <section class="kd-section room" id="room" #roomSection>
-    <div class="kd-wrap">
-      <div class="room__head" kdReveal>
-        <p class="kd-eyebrow"><svg lucidePin class="kd-ic" [size]="17"></svg> The mailroom</p>
-        <h2 class="kd-h2">Everything Kindred does, <em>one tap away.</em></h2>
-        <p class="kd-lede">Read, write, ask and give — all in this one room. Nothing to sign up for.</p>
-      </div>
-
-      <div class="room-layout">
-        <nav class="rail" aria-label="Mailroom" kdReveal>
-          @for (group of railGroups; track group.label) {
-            <p class="rail__group" [id]="'rail-' + group.label">{{ group.label }}</p>
-            <ul class="rail__list" [attr.aria-labelledby]="'rail-' + group.label">
-              @for (item of group.items; track item.id) {
-                <li>
-                  <button
-                    type="button"
-                    class="rail__item rail__item--door"
-                    [attr.data-tone]="item.tone"
-                    [style.--n]="doorNo(item)"
-                    [attr.aria-current]="hereId() === item.id ? 'true' : null"
-                    (click)="go(item)"
-                  >
-                    <span class="door" aria-hidden="true">
-                      <span class="door__inside"></span>
-                      <span class="door__leaf"><svg [lucideIcon]="item.icon" class="kd-ic" [size]="19"></svg></span>
-                    </span>
-                    <span class="rail__text"><b>{{ item.label }}</b><small>{{ item.hint }}</small></span>
-                    @if (count(item.id) > 0) {
-                      <em
-                        class="rail__count"
-                        [class.is-alert]="item.id === 'mailbox'"
-                        [attr.aria-label]="count(item.id) + (item.id === 'mailbox' ? ' unread' : ' waiting')"
-                        >{{ count(item.id) > 99 ? '99+' : count(item.id) }}</em
-                      >
-                    }
-                  </button>
-                </li>
-              }
-            </ul>
-          }
-          <a class="rail__key" routerLink="/session-recovery">
-            <svg lucideKeyRound class="kd-ic" [size]="18"></svg> Save my recovery key
-          </a>
-        </nav>
-
-        <div class="rail-bar" #mobileBar>
-          <button type="button" class="rail-bar__here" aria-haspopup="dialog" (click)="pickerOpen.set(true)">
-            <span class="rail-bar__icon"><svg [lucideIcon]="here().icon" class="kd-ic" [size]="20"></svg></span>
-            <span class="rail-bar__label"><small>You are here</small><b>{{ here().label }}</b></span>
-            <svg lucideChevronDown class="kd-ic rail-bar__caret" [size]="20"></svg>
-          </button>
-          @for (item of quickItems; track item.id) {
-            <button
-              type="button"
-              class="rail-bar__quick"
-              [attr.aria-label]="item.label"
-              [attr.aria-current]="hereId() === item.id ? 'true' : null"
-              (click)="go(item)"
-            >
-              <svg [lucideIcon]="item.icon" class="kd-ic" [size]="21"></svg>
-              @if (item.id === 'mailbox' && unread() > 0) {
-                <em class="kd-badge" [attr.aria-label]="unread() + ' unread'">{{ unread() > 99 ? '99+' : unread() }}</em>
-              }
-            </button>
-          }
-        </div>
-
-        <div class="room-stage">
-          <!-- wall -->
-          <div class="room-panel room-panel--stage" role="region" id="panel-wall" aria-label="Wall" [hidden]="room.tab() !== 'wall'">
-            @if (visitedTabs().has('wall')) {
-              <kd-wall-feed />
-            }
-          </div>
-
-          <!-- letters & kindness -->
-          <div class="room-panel" role="region" id="panel-letters" [attr.aria-label]="here().label" [hidden]="room.tab() !== 'letters'">
-            @if (visitedTabs().has('letters')) {
-              <div class="room-switch" role="group" [attr.aria-label]="here().label + ' views'">
-                @for (view of innerViews(); track view.id) {
-                  <button
-                    type="button"
-                    class="room-switch__btn"
-                    [attr.aria-pressed]="room.sub() === view.id"
-                    (click)="pickView(view.id)"
-                  >
-                    {{ view.label }}
-                  </button>
-                }
-              </div>
-              <div class="room-sub" [hidden]="room.sub() !== 'read'">
-                @if (visitedSubs().has('read')) {
-                  <kd-letters-read />
-                }
-              </div>
-              <div class="room-sub" [hidden]="room.sub() !== 'write'">
-                @if (visitedSubs().has('write')) {
-                  <kd-letter-composer />
-                }
-              </div>
-              <div class="room-sub" [hidden]="room.sub() !== 'ask'">
-                @if (visitedSubs().has('ask')) {
-                  <kd-kindness-ask />
-                }
-              </div>
-              <div class="room-sub" [hidden]="room.sub() !== 'give'">
-                @if (visitedSubs().has('give')) {
-                  <kd-kindness-give />
-                }
-              </div>
-            }
-          </div>
-
-          <!-- world -->
-          <div class="room-panel" role="region" id="panel-world" aria-label="Ask the world" [hidden]="room.tab() !== 'world'">
-            @if (visitedTabs().has('world')) {
-              <kd-world-panel [focusAsk]="room.focusAsk()" />
-            }
-          </div>
-
-          <!-- mailbox -->
-          <div class="room-panel" role="region" id="panel-mailbox" aria-label="Mailbox" [hidden]="room.tab() !== 'mailbox'">
-            @if (visitedTabs().has('mailbox')) {
-              <kd-mailbox-panel />
-            }
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- promises -->
-  <section class="kd-section promises" id="promises">
-    <div class="kd-wrap pledge">
-      <div class="pledge__intro" kdReveal>
-        <div class="pledge__heading">
-          <p class="kd-eyebrow"><svg lucideShieldCheck class="kd-ic" [size]="17"></svg> Kind by design</p>
-          <h2 class="kd-h2">Safe enough to <em>be honest.</em></h2>
-          <p class="kd-lede">Four promises every letter, note and question travels under — no account needed to trust them.</p>
-        </div>
-        <div class="pledge__links">
-          <a class="kd-btn kd-btn--primary" routerLink="/safety">
-            <svg lucideShieldCheck class="kd-ic" [size]="19"></svg> Safety centre
-          </a>
-          <a class="kd-btn kd-btn--ghost" routerLink="/privacy">Privacy</a>
-        </div>
-      </div>
-      <ol class="pledge__grid" kdReveal>
-        @for (p of pledges; track p.title; let i = $index) {
-          <li class="pledge-card" [style.--i]="i">
-            <a class="pledge-card__link" [routerLink]="p.link">
-              <span class="pledge-card__top">
-                <span class="pledge-card__mark"><svg [lucideIcon]="p.icon" class="kd-ic" [size]="26"></svg></span>
-                <span class="pledge-card__no" aria-hidden="true">0{{ i + 1 }}</span>
-              </span>
-              <b class="pledge-card__title">{{ p.title }}</b>
-              <span class="pledge-card__text">{{ p.text }}</span>
-              <span class="pledge-card__go">
-                {{ p.cta }} <svg lucideArrowRight class="kd-ic" [size]="17"></svg>
-              </span>
-            </a>
-          </li>
-        }
-      </ol>
     </div>
   </section>
 </main>
@@ -216,7 +57,7 @@
 <button
   type="button"
   class="wall-fab"
-  [class.is-shown]="fabShown() && !sheetOpen() && !room.composeOpen()"
+  [class.is-shown]="fabShown() && !sheetOpen() && !room.composeOpen() && !mailroomOpen()"
   [attr.aria-hidden]="!fabShown()"
   [tabIndex]="fabShown() ? 0 : -1"
   aria-label="Say something kind"
@@ -226,31 +67,71 @@
 </button>
 
 <kd-compose-sheet />
+<kd-request-sheet />
 
-<kd-sheet [open]="pickerOpen()" label="Go to" (closed)="pickerOpen.set(false)">
-  <nav class="rail-pick" aria-label="Mailroom">
-    @for (group of railGroups; track group.label) {
-      <p class="rail__group">{{ group.label }}</p>
-      <ul class="rail__list">
-        @for (item of group.items; track item.id) {
-          <li>
-            <button
-              type="button"
-              class="rail__item"
-              [attr.aria-current]="hereId() === item.id ? 'true' : null"
-              (click)="go(item)"
-            >
-              <span class="rail__icon"><svg [lucideIcon]="item.icon" class="kd-ic" [size]="21"></svg></span>
-              <span class="rail__text"><b>{{ item.label }}</b><small>{{ item.hint }}</small></span>
-              @if (count(item.id) > 0) {
-                <em class="rail__count" [class.is-alert]="item.id === 'mailbox'">{{ count(item.id) > 99 ? '99+' : count(item.id) }}</em>
-              }
-            </button>
-          </li>
+<!-- a door's own window: it shows that door and nothing else -->
+<kd-sheet [xl]="true" [open]="roomShown()" [label]="here().label" (closed)="closeRoom()">
+  <div class="mm" [attr.data-tone]="here().tone">
+    <header class="mm__head">
+      <span class="mm__mark" aria-hidden="true"><svg [lucideIcon]="here().icon" class="kd-ic" [size]="22"></svg></span>
+      <div class="mm__titles">
+        <h2 class="mm__title">{{ title() }}</h2>
+        <p class="mm__sub">{{ subtitle() }}</p>
+      </div>
+      @if (hereId() === 'letters') {
+        <div class="mm__switch" role="group" aria-label="Letters views">
+          @for (view of letterViews; track view.id) {
+            <button type="button" [attr.aria-pressed]="room.sub() === view.id" (click)="pickView(view.id)">{{ view.label }}</button>
+          }
+        </div>
+      }
+    </header>
+
+    <div class="mm__main" #mmMain>
+      <!-- letters, or kindness: the two views of each live in one window -->
+      <div class="room-panel" role="region" id="panel-letters" [attr.aria-label]="here().label" [hidden]="room.tab() !== 'letters'">
+        @if (visitedTabs().has('letters')) {
+          <div class="room-sub" [hidden]="room.sub() !== 'read'">
+            @if (visitedSubs().has('read')) {
+              <kd-letters-read />
+            }
+          </div>
+          <div class="room-sub" [hidden]="room.sub() !== 'write'">
+            @if (visitedSubs().has('write')) {
+              <kd-letter-composer />
+            }
+          </div>
+          <!-- kindness: asking and giving side by side, so everything is in view at once -->
+          <div class="room-sub kn" [hidden]="!kindnessOpen()">
+            @if (kindnessSeen()) {
+              <section class="kn__col kn__col--ask" aria-label="Ask for kindness">
+                <p class="kn__tag"><svg lucideHandHeart class="kd-ic" [size]="16"></svg> Ask for kindness</p>
+                <kd-kindness-ask />
+              </section>
+              <section class="kn__col kn__col--give" aria-label="Give kindness">
+                <p class="kn__tag"><svg lucideHeartHandshake class="kd-ic" [size]="16"></svg> Give kindness</p>
+                <kd-kindness-give />
+              </section>
+            }
+          </div>
         }
-      </ul>
-    }
-  </nav>
+      </div>
+
+      <!-- ask the world -->
+      <div class="room-panel" role="region" id="panel-world" aria-label="Ask the world" [hidden]="room.tab() !== 'world'">
+        @if (visitedTabs().has('world')) {
+          <kd-world-panel [focusAsk]="room.focusAsk()" />
+        }
+      </div>
+
+      <!-- mailbox -->
+      <div class="room-panel" role="region" id="panel-mailbox" aria-label="Mailbox" [hidden]="room.tab() !== 'mailbox'">
+        @if (visitedTabs().has('mailbox')) {
+          <kd-mailbox-panel />
+        }
+      </div>
+    </div>
+  </div>
 </kd-sheet>
 
 <kd-sheet [open]="sheetOpen()" [wide]="sheetWide()" [label]="sheetLabel()" (closed)="closeSheet()">

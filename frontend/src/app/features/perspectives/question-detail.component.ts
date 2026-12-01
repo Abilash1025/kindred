@@ -1,12 +1,12 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, ElementRef, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
+  LucideArrowDown,
   LucideBookmark,
   LucideCheck,
   LucideFlag,
   LucideHeart,
-  LucideMessageCircle,
   LucideSend,
 } from '@lucide/angular';
 import { extractErrorMessage } from '../../core/interceptors/kindred-api.interceptor';
@@ -31,15 +31,15 @@ import { RelativeTimePipe } from '../../shared/pipes/relative-time.pipe';
     RouterLink,
     RelativeTimePipe,
     ReportBlockModalComponent,
+    LucideArrowDown,
     LucideBookmark,
     LucideFlag,
     LucideHeart,
-    LucideMessageCircle,
     LucideSend,
     LucideCheck,
   ],
   template: `
-    <div class="container py-5" style="max-width: 52rem;">
+    <div class="container py-2 qd" style="max-width: 52rem;">
       <div class="mb-4">
         <a routerLink="/perspectives" class="small text-decoration-none knd-muted knd-back">
           ← Back to Perspectives
@@ -100,8 +100,19 @@ import { RelativeTimePipe } from '../../shared/pipes/relative-time.pipe';
           }
         </article>
 
+        <!-- right under the question: answer it now, or read what others said first -->
+        <div class="qd-bar">
+          <button type="button" class="kd-btn kd-btn--primary" (click)="goReply()">
+            <svg lucideSend class="kd-ic" [size]="18"></svg> Add your view
+          </button>
+          <button type="button" class="kd-btn kd-btn--ghost" (click)="goPerspectives()">
+            {{ q.answers.length === 0 ? 'No views yet' : q.answers.length + (q.answers.length === 1 ? ' view' : ' views') }}
+            <svg lucideArrowDown class="kd-ic" [size]="16"></svg>
+          </button>
+        </div>
+
         <!-- Grouped Answers -->
-        <section class="mb-4">
+        <section class="mb-4" id="qd-views">
           <h2 class="h5 fw-bold mb-3">
             Perspectives ({{ q.answers.length }})
           </h2>
@@ -166,17 +177,6 @@ import { RelativeTimePipe } from '../../shared/pipes/relative-time.pipe';
                         <span>Thanked</span>
                       </span>
                     }
-
-                    @if (!ans.isOwnAnswer) {
-                      <button
-                        type="button"
-                        class="btn btn-sm knd-btn-outline-plum d-inline-flex align-items-center gap-1"
-                        (click)="inviteConversation(ans.publicId)"
-                      >
-                        <svg lucideMessageCircle [size]="13"></svg>
-                        <span>Invite to private chat</span>
-                      </button>
-                    }
                   </div>
                 </div>
               }
@@ -184,7 +184,7 @@ import { RelativeTimePipe } from '../../shared/pipes/relative-time.pipe';
           }
 
           <!-- Answer Form -->
-          <form class="knd-card knd-bg-warm p-4 border-0" (ngSubmit)="submitAnswer()">
+          <form class="knd-card knd-bg-warm p-4 border-0" id="qd-reply" (ngSubmit)="submitAnswer()">
             <h3 class="h6 fw-bold mb-3">Borrow your perspective</h3>
             <div class="mb-3">
               <label for="ans-content" class="form-label small fw-semibold">Your response</label>
@@ -251,6 +251,7 @@ export class QuestionDetailComponent implements OnInit {
   private readonly session = inject(SessionService);
   private readonly push = inject(PushService);
   private readonly toast = inject(ToastService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   readonly meta = inject(MetadataService);
 
   readonly loading = signal(true);
@@ -294,6 +295,23 @@ export class QuestionDetailComponent implements OnInit {
     } finally {
       this.loading.set(false);
     }
+  }
+
+  /** Scrolls the sheet down to the reply form and puts the cursor in it. */
+  goReply(): void {
+    this.scrollTo('qd-reply', () => this.host.nativeElement.querySelector<HTMLTextAreaElement>('#ans-content')?.focus({ preventScroll: true }));
+  }
+
+  goPerspectives(): void {
+    this.scrollTo('qd-views');
+  }
+
+  private scrollTo(id: string, then?: () => void): void {
+    const target = this.host.nativeElement.querySelector<HTMLElement>('#' + id);
+    if (!target) return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    if (then) setTimeout(then, reduce ? 0 : 450);
   }
 
   async submitAnswer(): Promise<void> {
@@ -366,33 +384,6 @@ export class QuestionDetailComponent implements OnInit {
       this.toast.show({
         tone: 'danger',
         title: 'Action failed',
-        message: extractErrorMessage(err),
-      });
-    }
-  }
-
-  async inviteConversation(answerPublicId: string): Promise<void> {
-    const q = this.question();
-    if (!q) return;
-
-    try {
-      const res = await this.api.requestConversation({
-        sourceType: 'PERSPECTIVE',
-        sourcePublicId: q.publicId,
-        targetItemPublicId: answerPublicId,
-      });
-      this.push.offerAfterInteraction();
-      this.toast.show({
-        tone: 'success',
-        title: res.alreadyExists ? 'Conversation already exists' : 'Private invitation sent',
-        message: 'Live chat opens once both people consent.',
-        actionLabel: 'Open Inbox',
-        actionPath: `/inbox?conversation=${res.publicId}`,
-      });
-    } catch (err) {
-      this.toast.show({
-        tone: 'danger',
-        title: 'Could not invite',
         message: extractErrorMessage(err),
       });
     }

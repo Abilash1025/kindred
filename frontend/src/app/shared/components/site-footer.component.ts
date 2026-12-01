@@ -2,6 +2,10 @@ import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LucideHeart } from '@lucide/angular';
 
+/**
+ * A slim footer made like a postmark: a calm plaque with the name, the links, and a round cancellation mark whose
+ * ring of words turns slowly around a beating heart.
+ */
 @Component({
   selector: 'app-site-footer',
   standalone: true,
@@ -9,17 +13,26 @@ import { LucideHeart } from '@lucide/angular';
   template: `
     <footer class="foot">
       <div class="kd-wrap">
-        <div class="foot__row">
-          <p class="foot__line"><svg lucideHeart class="kd-ic" [size]="20"></svg> Letters for anyone, anywhere.</p>
+        <div class="foot__plaque">
+          <a class="foot__brand" routerLink="/" aria-label="Kindred, home">
+            <span class="foot__name">kindred</span>
+            <small>Letters for anyone, anywhere.</small>
+          </a>
           <nav class="foot__links" aria-label="Trust and information">
-            <a routerLink="/safety">Safety centre</a>
+            <a routerLink="/safety">Safety</a>
             <a routerLink="/privacy">Privacy</a>
             <a routerLink="/about">About</a>
             <a routerLink="/session-recovery">Recovery key</a>
             <a routerLink="/saved">Saved</a>
           </nav>
+          <span class="foot__postmark" aria-hidden="true">
+            <svg class="foot__ring" viewBox="0 0 100 100">
+              <defs><path id="foot-ring-path" d="M50 50m-39 0a39 39 0 1 1 78 0a39 39 0 1 1-78 0" /></defs>
+              <text textLength="240" lengthAdjust="spacing"><textPath href="#foot-ring-path">KINDRED · WORDS THAT LAND · SENT WITH CARE · </textPath></text>
+            </svg>
+            <svg lucideHeart class="kd-ic foot__heart" [size]="20"></svg>
+          </span>
         </div>
-        <p class="foot__mark" aria-hidden="true">kindred</p>
       </div>
     </footer>
   `,
