@@ -868,6 +868,7 @@ export class HeroRainComponent implements AfterViewInit, OnDestroy {
         this.bump(start.card);
         return;
       }
+      // Envelopes burst away and open the surprise (the reveal lives on the page root, so it stays visible).
       if (start.card.kind === 'bubble') {
         const item = this.items.find((i) => i.card === start.card);
         if (item) this.retire(item, true);

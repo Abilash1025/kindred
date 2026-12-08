@@ -1273,34 +1273,26 @@ body {
   }
 
   .kd-sheet {
-    place-items: end stretch;
-    padding: 0;
+    place-items: center;
+    padding: 5svh 12px;
+    padding: 5dvh 12px;
   }
 
   .kd-sheet__panel {
     width: 100%;
-    max-height: 92svh;
-    border-radius: 28px 28px 0 0;
+    height: 90svh;
+    height: 90dvh;
+    max-height: 90svh;
+    max-height: 90dvh;
+    border-radius: 24px;
   }
 
   .kd-sheet__body {
-    padding: 8px 20px calc(34px + env(safe-area-inset-bottom));
+    padding: 8px 20px calc(20px + env(safe-area-inset-bottom));
   }
 
   .kd-sheet__grip {
-    display: grid;
-    place-items: center;
-    flex: none;
-    height: 30px;
-    cursor: grab;
-    touch-action: none;
-  }
-
-  .kd-sheet__grip span {
-    width: 44px;
-    height: 5px;
-    border-radius: 9px;
-    background: var(--line);
+    display: none;
   }
 
   .kd-sheet__close {

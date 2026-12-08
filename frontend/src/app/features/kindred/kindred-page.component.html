@@ -1,4 +1,4 @@
-<main id="top">
+<main id="top" class="kd-home" [class.is-away]="phoneAway()" [attr.aria-hidden]="phoneAway() ? 'true' : null">
   <!-- hero · copy on the left, four wax seals in one column with kind words raining down both sides
        (phones follow the mobile mockup: one headline, one CTA, a free-falling heap, no door seals) -->
   <section class="hero kd-wrap" #hero>
@@ -75,8 +75,7 @@
 <kd-compose-sheet />
 <kd-request-sheet />
 
-<!-- a door's own window: it shows that door and nothing else -->
-<kd-sheet [xl]="true" [open]="roomShown()" [label]="here().label" (closed)="closeRoom()">
+<ng-template #roomBody>
   <div class="mm" [attr.data-tone]="here().tone">
     <header class="mm__head">
       <span class="mm__mark" aria-hidden="true"><svg [lucideIcon]="here().icon" class="kd-ic" [size]="22"></svg></span>
@@ -138,7 +137,18 @@
       </div>
     </div>
   </div>
-</kd-sheet>
+</ng-template>
+
+<!-- phones: dedicated page sections (mockup). desktop: the door windows stay as sheets. -->
+@if (phoneAway()) {
+  <section class="kd-phone-room" [attr.aria-label]="here().label">
+    <ng-container *ngTemplateOutlet="roomBody" />
+  </section>
+} @else {
+  <kd-sheet [xl]="true" [open]="deskRoomShown()" [label]="here().label" (closed)="closeRoom()">
+    <ng-container *ngTemplateOutlet="roomBody" />
+  </kd-sheet>
+}
 
 <kd-sheet [open]="sheetOpen()" [wide]="sheetWide()" [label]="sheetLabel()" (closed)="closeSheet()">
   <div class="sheet-route">

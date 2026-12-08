@@ -1327,10 +1327,11 @@ kd-letter-journey {
 
 @media (max-width: 760px) {
   .kd-sheet__panel--xl {
-    height: auto;
-    min-height: 62svh;
-    max-height: 94svh;
-    border-radius: 28px 28px 0 0;
+    height: 90svh;
+    height: 90dvh;
+    min-height: 0;
+    max-height: none;
+    border-radius: 24px;
     animation: mm-up 0.5s var(--ease) backwards;
   }
 
@@ -3645,7 +3646,8 @@ kd-letter-journey {
 
 @media (max-width: 760px) {
   .kd-sheet__panel--xl {
-    height: 92svh;
+    height: 90svh;
+    height: 90dvh;
     min-height: 0;
     max-height: none;
   }
@@ -4398,27 +4400,40 @@ kd-letter-journey {
   color: var(--ink-soft);
 }
 
-/* --------- phones and small tablets: every window opens to (almost) the full screen --------- */
+/* --------- phones and small tablets: every window is a full-screen modal --------- */
 .kd-sheet__panel:focus {
   outline: none;
 }
 
 @media (max-width: 760px) {
   .kd-sheet {
-    place-items: end stretch;
-    padding: 0;
+    place-items: center;
+    padding: 5svh 12px;
+    padding: 5dvh 12px;
   }
 
   .kd-sheet__panel,
   .kd-sheet__panel--wide,
   .kd-sheet__panel--xl {
     width: 100%;
-    /* the full screen minus a thin strip of the page, so the window reads as a sheet that can be dragged away */
-    height: calc(100svh - max(10px, env(safe-area-inset-top)));
-    height: calc(100dvh - max(10px, env(safe-area-inset-top)));
+    height: 90svh;
+    height: 90dvh;
     min-height: 0;
-    max-height: none;
-    border-radius: 26px 26px 0 0;
+    max-height: 90svh;
+    max-height: 90dvh;
+    border-radius: 24px;
+  }
+
+  .kd-sheet__grip {
+    display: none;
+  }
+
+  .kd-sheet__body {
+    padding-bottom: calc(20px + env(safe-area-inset-bottom));
+  }
+
+  .kd-sheet__close {
+    top: 14px;
   }
 }
 
@@ -4843,16 +4858,8 @@ app-mobile-dock {
     display: none !important;
   }
 }
-/* --------- phones: sheets sit above the dock, matching the mockup's 92vh dialog --------- */
+/* --------- phones: mockup header — full-bleed bar with logo + key only --------- */
 @media (max-width: 560px) {
-  .kd-sheet__panel,
-  .kd-sheet__panel--wide,
-  .kd-sheet__panel--xl {
-    height: calc(100svh - 68px - env(safe-area-inset-bottom) - max(8px, env(safe-area-inset-top)));
-    height: calc(100dvh - 68px - env(safe-area-inset-bottom) - max(8px, env(safe-area-inset-top)));
-  }
-
-  /* mockup header: full-bleed bar with logo + key only */
   .kd-pill {
     top: 0;
     right: 0;
@@ -4867,18 +4874,11 @@ app-mobile-dock {
     box-shadow: none;
     background: #fff;
   }
-}
-/* --------- phones: keep the dock clear under open sheets --------- */
-@media (max-width: 560px) {
-  .kd-sheet {
-    padding-bottom: calc(68px + env(safe-area-inset-bottom));
-  }
 
-  .kd-sheet__panel,
-  .kd-sheet__panel--wide,
-  .kd-sheet__panel--xl {
-    height: calc(100svh - 68px - env(safe-area-inset-bottom) - max(8px, env(safe-area-inset-top)));
-    height: calc(100dvh - 68px - env(safe-area-inset-bottom) - max(8px, env(safe-area-inset-top)));
+  /* full-screen rooms hide the dock so nothing peeks under the modal */
+  html.kd-locked .kd-dock,
+  html.kd-locked app-mobile-dock {
+    display: none !important;
   }
 }
 /* --------- phones: one wall only — hero already has the heap + “Open the whole wall” --------- */
@@ -4911,4 +4911,54 @@ button.ww-bubble {
 button.ww-bubble:focus-visible {
   outline: 2px solid var(--wine, #7a1f3d);
   outline-offset: 3px;
+}
+/* --------- phones: room header clears the notch on full-screen modals --------- */
+@media (max-width: 760px) {
+  .mm__head {
+    padding-top: max(16px, env(safe-area-inset-top));
+  }
+}
+/* --------- phones: dock tabs are dedicated pages, not sheets (mockup) --------- */
+@media (max-width: 560px) {
+  main.kd-home.is-away {
+    display: none !important;
+  }
+
+  html.kd-phone-room-on app-site-footer {
+    display: none !important;
+  }
+
+  .kd-phone-room {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100svh - 72px - env(safe-area-inset-bottom));
+    min-height: calc(100dvh - 72px - env(safe-area-inset-bottom));
+    padding: 0 0 calc(12px + env(safe-area-inset-bottom));
+    background: #fff;
+  }
+
+  .kd-phone-room .mm {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .kd-phone-room .mm__head {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    padding-top: max(14px, env(safe-area-inset-top));
+  }
+
+  .kd-phone-room .mm__main {
+    overflow: visible;
+  }
+
+  .kd-phone-room .room-panel:not([hidden]) {
+    padding: 0 16px 24px;
+  }
+
+  /* no close X — Home on the dock is how you leave */
+  .kd-phone-room .kd-sheet__close {
+    display: none;
+  }
 }

@@ -1,4 +1,4 @@
-import { Location } from '@angular/common';
+import { DOCUMENT, Location, NgTemplateOutlet } from '@angular/common';
 import {
   AfterViewInit,
   Component,
@@ -117,6 +117,7 @@ const PILE_WORDS = [
   selector: 'app-kindred-page',
   standalone: true,
   imports: [
+    NgTemplateOutlet,
     RouterOutlet,
     RouterLink,
     SheetComponent,
@@ -134,7 +135,7 @@ const PILE_WORDS = [
     WorldPanelComponent,
     MailboxPanelComponent,
     LucideDynamicIcon,
-      LucideKeyRound,
+    LucideKeyRound,
     LucideMailOpen,
     LucideFeather,
     LucideHandHeart,
@@ -146,8 +147,12 @@ export class KindredPageComponent implements AfterViewInit {
   private readonly router = inject(Router);
   private readonly location = inject(Location);
   private readonly zone = inject(NgZone);
+  private readonly document = inject(DOCUMENT);
   private readonly destroyRef = inject(DestroyRef);
   readonly room = inject(RoomService);
+
+  /** Same breakpoint as the mobile dock / mockup shell. */
+  private static readonly PHONE_QUERY = '(max-width: 560px)';
 
   readonly pileWords = PILE_WORDS;
   /** The four doors on the hero. */
@@ -167,6 +172,12 @@ export class KindredPageComponent implements AfterViewInit {
    * (it stays mounted, so drafts and scroll state survive) instead of stacking two dialogs.
    */
   readonly roomShown = computed(() => this.mailroomOpen() && !this.sheetOpen() && !this.room.composeOpen());
+  /** Phones use dedicated page sections for dock tabs; desktop keeps the door sheets. */
+  readonly phoneShell = signal(
+    typeof window !== 'undefined' && window.matchMedia(KindredPageComponent.PHONE_QUERY).matches,
+  );
+  readonly phoneAway = computed(() => this.phoneShell() && this.roomShown());
+  readonly deskRoomShown = computed(() => this.roomShown() && !this.phoneShell());
   readonly hereId = computed<RailId>(() => {
     const tab = this.room.tab();
     switch (tab) {
@@ -218,14 +229,28 @@ export class KindredPageComponent implements AfterViewInit {
         queueMicrotask(() => {
           const main = this.mainEl()?.nativeElement;
           if (main) main.scrollTop = 0;
+          if (this.phoneAway()) this.document.defaultView?.scrollTo(0, 0);
         }),
       );
+    });
+
+    effect(() => {
+      this.document.documentElement.classList.toggle('kd-phone-room-on', this.phoneAway());
     });
   }
 
   ngAfterViewInit(): void {
     this.sync();
     this.watchFab();
+    const mq = this.document.defaultView?.matchMedia(KindredPageComponent.PHONE_QUERY);
+    if (!mq) return;
+    const onChange = () => this.zone.run(() => this.phoneShell.set(mq.matches));
+    onChange();
+    mq.addEventListener('change', onChange);
+    this.destroyRef.onDestroy(() => {
+      mq.removeEventListener('change', onChange);
+      this.document.documentElement.classList.remove('kd-phone-room-on');
+    });
   }
 
   /** A seal on the hero: opens that door's own window. Close then simply goes Back. */
