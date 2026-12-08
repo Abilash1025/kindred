@@ -1,7 +1,20 @@
-<app-top-bar />
-<router-outlet />
-<app-site-footer />
-<app-mobile-dock />
-<app-push-prompt-banner />
-<app-toast-stack />
-<app-envelope-surprise />
+@if (!booted()) {
+  <div class="kd-boot" role="status" aria-live="polite" aria-label="Loading Kindred">
+    <span class="kd-boot__mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+        <path d="M12 20S4 15 4 9a4 4 0 018-1 4 4 0 018 1c0 6-8 11-8 11z" />
+      </svg>
+    </span>
+    <span class="kd-boot__name">kindred</span>
+  </div>
+}
+
+<div class="kd-shell" [class.is-booting]="!booted()" [attr.aria-hidden]="!booted() ? 'true' : null">
+  <app-top-bar />
+  <router-outlet />
+  <app-site-footer />
+  <app-mobile-dock />
+  <app-push-prompt-banner />
+  <app-toast-stack />
+  <app-envelope-surprise />
+</div>

@@ -161,8 +161,8 @@ export class KindredPageComponent implements AfterViewInit {
   /** Panels mount on first visit and then stay alive so drafts survive tab switches. */
   readonly visitedTabs = signal<ReadonlySet<RoomTab>>(new Set());
   readonly visitedSubs = signal<ReadonlySet<LettersSub>>(new Set());
-  /** The URL says a mailroom door is open (/letters, /perspectives, /inbox, …). */
-  readonly mailroomOpen = signal(false);
+  /** The URL says a mailroom door is open (/letters, /perspectives, /inbox, …). Seeded so a deep link does not flash Home first. */
+  readonly mailroomOpen = signal(KindredPageComponent.pathIsMailroom(this.router.url));
   readonly sheetOpen = signal(false);
   readonly sheetLabel = signal('Details');
   readonly sheetWide = signal(false);
@@ -313,7 +313,7 @@ export class KindredPageComponent implements AfterViewInit {
     } else {
       this.backgroundUrl = url;
       // Any route other than the home page is a mailroom door, so a shared /letters link opens straight into it.
-      this.mailroomOpen.set(path !== '/');
+      this.mailroomOpen.set(KindredPageComponent.pathIsMailroom(path));
     }
     this.firstSync = false;
 
@@ -321,6 +321,12 @@ export class KindredPageComponent implements AfterViewInit {
     if (this.room.consumeScroll() && !data.sheet && path === '/') {
       this.wall().expand();
     }
+  }
+
+  /** Home is only `/` (and empty); every other path under the shell is a mailroom door. */
+  private static pathIsMailroom(url: string): boolean {
+    const path = url.split(/[?#]/)[0].replace(/\/+$/, '') || '/';
+    return path !== '/';
   }
 
   private watchFab(): void {

@@ -1,0 +1,57 @@
+.kd-boot {
+  position: fixed;
+  inset: 0;
+  z-index: 400;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 14px;
+  background: #fff;
+  color: #1f2a44;
+}
+
+.kd-boot__mark {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: #7a1f3d;
+  color: #fff;
+  animation: kd-boot-pulse 1.1s ease-in-out infinite;
+}
+
+.kd-boot__mark svg {
+  width: 26px;
+  height: 26px;
+}
+
+.kd-boot__name {
+  font-family: Fraunces, Georgia, serif;
+  font-size: 28px;
+  font-weight: 560;
+  letter-spacing: -0.03em;
+}
+
+.kd-shell.is-booting {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+@keyframes kd-boot-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(0.94);
+    opacity: 0.88;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kd-boot__mark {
+    animation: none;
+  }
+}
