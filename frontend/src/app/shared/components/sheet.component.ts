@@ -12,6 +12,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { LucideX } from '@lucide/angular';
+import { EnvelopeSurpriseService } from '../../core/kindred/envelope-surprise.service';
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -53,6 +54,7 @@ let openSheets = 0;
 })
 export class SheetComponent implements OnDestroy {
   private readonly document = inject(DOCUMENT);
+  private readonly envelopes = inject(EnvelopeSurpriseService);
 
   readonly open = input(false);
   readonly wide = input(false);
@@ -88,6 +90,8 @@ export class SheetComponent implements OnDestroy {
 
   onKeydown(event: KeyboardEvent): void {
     if (!this.open()) return;
+    // An envelope surprise sits above the sheet; Esc / Tab belong to it until it closes.
+    if (this.envelopes.current()) return;
     if (event.key === 'Escape') {
       event.preventDefault();
       this.requestClose();

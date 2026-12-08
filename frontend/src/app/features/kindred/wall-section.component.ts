@@ -79,6 +79,11 @@ export class WallSectionComponent {
   readonly country = computed(() => (this.picked() === 'ANY' ? '' : this.picked()));
   readonly windowOpen = signal(false);
 
+  /** Opens the full wall window (used by the phone hero CTA). */
+  openWholeWall(): void {
+    this.windowOpen.set(true);
+  }
+
   /** Brings the section into view (used after the visitor pins something, so they see it land). */
   expand(): void {
     this.scrollIntoView();

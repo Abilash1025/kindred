@@ -1,6 +1,7 @@
 import { Component, computed, effect, inject, input, model, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 import { LucideArrowUp, LucideDynamicIcon, LucideEarth, LucideHandHeart, LucideMail, LucideMailOpen, LucideMapPin, LucideRefreshCw } from '@lucide/angular';
+import { EnvelopeSurpriseService } from '../../core/kindred/envelope-surprise.service';
 import { type HeroCard, type HeroKind, buildHeroQueue, filterHeroCards, searchWords, shuffled } from '../../core/kindred/hero-cards';
 import { assertNever } from '../../core/kindred/room';
 import { RoomService } from '../../core/kindred/room.service';
@@ -124,9 +125,15 @@ const QUESTION_LIMIT = 30;
                         <span class="ww-word" [attr.data-tone]="tone(item.id)">{{ item.text }}</span>
                       }
                       @case ('bubble') {
-                        <span class="ww-bubble" [attr.data-tone]="tone(item.id)" aria-hidden="true">
+                        <button
+                          type="button"
+                          class="ww-bubble"
+                          [attr.data-tone]="tone(item.id)"
+                          aria-label="Open a surprise envelope"
+                          (click)="openEnvelope()"
+                        >
                           <svg lucideMail class="kd-ic" [size]="22"></svg>
-                        </span>
+                        </button>
                       }
                       @default {
                         <span hidden>{{ unreachable(item) }}</span>
@@ -154,6 +161,7 @@ export class WallWindowComponent {
   private readonly meta = inject(MetadataService);
   private readonly router = inject(Router);
   private readonly room = inject(RoomService);
+  private readonly envelopes = inject(EnvelopeSurpriseService);
 
   readonly open = model(false);
   /** The same two filters as the wall on the page: changing one here changes it there. */
@@ -249,6 +257,11 @@ export class WallWindowComponent {
       default:
         assertNever(card);
     }
+  }
+
+  /** Envelope icons in the grid open the same surprise reveal as the falling rain. */
+  openEnvelope(): void {
+    this.envelopes.open(this.found(), () => this.open.set(false));
   }
 
   /** One of five colours, the same every time for the same word. */

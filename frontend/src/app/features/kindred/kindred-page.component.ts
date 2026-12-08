@@ -255,8 +255,12 @@ export class KindredPageComponent implements AfterViewInit {
     void this.router.navigateByUrl(this.backgroundUrl ?? roomPath(this.room.tab(), this.room.sub()));
   }
 
-  /** The "Browse the wall" button in the hero. */
+  /** Hero wall CTA: phones open the full wall window; desktop scrolls to the wall section. */
   browseWall(): void {
+    if (window.matchMedia('(max-width: 560px)').matches) {
+      this.wall().openWholeWall();
+      return;
+    }
     this.wall().scrollIntoView();
   }
 

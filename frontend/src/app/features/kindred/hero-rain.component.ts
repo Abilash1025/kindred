@@ -15,27 +15,17 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
-import {
-  LucideArrowRight,
-  LucideEarth,
-  LucideHandHeart,
-  LucideMail,
-  LucideMapPin,
-  LucidePlus,
-  LucideRefreshCw,
-  LucideX,
-} from '@lucide/angular';
+import { LucideEarth, LucideHandHeart, LucideMail, LucideMapPin, LucidePlus } from '@lucide/angular';
 import Matter from 'matter-js';
+import { EnvelopeSurpriseService } from '../../core/kindred/envelope-surprise.service';
 import {
   type HeroCard,
   type HeroKind,
-  type Surprise,
   buildHeroQueue,
   clip,
   filterHeroCards,
   searchWords,
   isRealCard,
-  pickSurprise,
   shuffled,
   trimPartialWord,
 } from '../../core/kindred/hero-cards';
@@ -96,8 +86,7 @@ interface RainItem {
 @Component({
   selector: 'kd-hero-rain',
   standalone: true,
-  imports: [LucideArrowRight, LucidePlus, LucideRefreshCw, LucideX],
-  host: { '(document:keydown.escape)': 'closeSurprise()' },
+  imports: [LucidePlus],
   template: `
     <div class="hr" [class.hr--flow]="variant() === 'flow'" #field>
       <div class="hr__bodies" #layer aria-hidden="true"></div>
@@ -107,18 +96,18 @@ interface RainItem {
             <svg lucidePlus class="kd-ic" [size]="17"></svg> Drop a kind word
           </button>
         </div>
-        <!-- the falling cards are for the eyes; this list is the same content for keyboards and screen readers -->
-        <ul class="hr__sr" aria-label="Letters, questions and requests on the wall">
-          @for (card of realCards(); track card.id) {
-            <li>
-              <button type="button" (click)="open(card)">{{ describe(card) }}</button>
-            </li>
-          }
-          <li>
-            <button type="button" (click)="surpriseMe()">Open a surprise envelope</button>
-          </li>
-        </ul>
       }
+      <!-- the falling cards are for the eyes; this list is the same content for keyboards and screen readers -->
+      <ul class="hr__sr" aria-label="Letters, questions and requests on the wall">
+        @for (card of realCards(); track card.id) {
+          <li>
+            <button type="button" (click)="open(card)">{{ describe(card) }}</button>
+          </li>
+        }
+        <li>
+          <button type="button" (click)="surpriseMe()">Open a surprise envelope</button>
+        </li>
+      </ul>
       <ng-content />
     </div>
     @if (variant() === 'heap') {
@@ -137,37 +126,6 @@ interface RainItem {
         </p>
       </div>
     }
-
-    @if (surprise(); as s) {
-      <div class="hr-reveal" role="dialog" aria-modal="true" aria-label="A surprise message" (click)="closeSurprise()">
-        <div class="hr-reveal__card" #revealCard tabindex="-1" (click)="$event.stopPropagation()">
-          <div class="hr-env" aria-hidden="true">
-            <span class="hr-env__back"></span>
-            <span class="hr-env__paper"></span>
-            <span class="hr-env__front"></span>
-            <span class="hr-env__flap"></span>
-            <i class="hr-env__seal"></i>
-          </div>
-          <div class="hr-reveal__msg">
-            <p class="hr-reveal__kicker">A little surprise from {{ s.from }}</p>
-            <p class="hr-reveal__text">“{{ s.text }}”</p>
-            <div class="hr-reveal__acts">
-              @if (s.letterId) {
-                <button type="button" class="hr-reveal__go" (click)="openSurpriseLetter(s)">
-                  Read the whole letter <svg lucideArrowRight class="kd-ic" [size]="17"></svg>
-                </button>
-              }
-              <button type="button" class="hr-reveal__again" (click)="surpriseMe()">
-                <svg lucideRefreshCw class="kd-ic" [size]="16"></svg> Another surprise
-              </button>
-            </div>
-          </div>
-          <button type="button" class="hr-reveal__x" aria-label="Close" (click)="closeSurprise()">
-            <svg lucideX class="kd-ic" [size]="20"></svg>
-          </button>
-        </div>
-      </div>
-    }
   `,
 })
 export class HeroRainComponent implements AfterViewInit, OnDestroy {
@@ -175,6 +133,7 @@ export class HeroRainComponent implements AfterViewInit, OnDestroy {
   private readonly document = inject(DOCUMENT);
   private readonly router = inject(Router);
   private readonly room = inject(RoomService);
+  private readonly envelopes = inject(EnvelopeSurpriseService);
   private readonly api = inject(KindredApiService);
   private readonly meta = inject(MetadataService);
   private readonly destroyRef = inject(DestroyRef);
@@ -198,11 +157,9 @@ export class HeroRainComponent implements AfterViewInit, OnDestroy {
 
   readonly status = signal<'loading' | 'ready' | 'quiet' | 'empty'>('loading');
   readonly realCards = signal<readonly HeroCard[]>([]);
-  readonly surprise = signal<Surprise | null>(null);
 
   private readonly field = viewChild.required<ElementRef<HTMLElement>>('field');
   private readonly layer = viewChild.required<ElementRef<HTMLElement>>('layer');
-  private readonly revealCard = viewChild<ElementRef<HTMLElement>>('revealCard');
 
   private readonly canHover = typeof window !== 'undefined' && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
   private readonly reducedMotion =
@@ -215,7 +172,6 @@ export class HeroRainComponent implements AfterViewInit, OnDestroy {
   private queue: HeroCard[] = [];
   private queueAt = 0;
   private wordAt = 0;
-  private surpriseAt = 0;
   private loaded = false;
   private loadSerial = 0;
   /** Flow only: the horizontal span the seals take up, so things fall to either side of it in turn. */
@@ -334,23 +290,9 @@ export class HeroRainComponent implements AfterViewInit, OnDestroy {
     });
   }
 
-  /** Opens an envelope: shows a message straight away instead of sending the visitor somewhere else. */
+  /** Opens an envelope: shows a message on the page root so the clipped rain stage cannot hide it. */
   surpriseMe(): void {
-    this.zone.run(() => {
-      this.surprise.set(pickSurprise(this.realCards(), this.surpriseAt++));
-      // Focus moves into the message once it exists, so keyboard users land on it and Esc closes it.
-      this.timers.push(setTimeout(() => this.revealCard()?.nativeElement.focus({ preventScroll: true }), 60));
-    });
-  }
-
-  closeSurprise(): void {
-    if (this.surprise()) this.zone.run(() => this.surprise.set(null));
-  }
-
-  openSurpriseLetter(s: Surprise): void {
-    if (!s.letterId) return;
-    this.surprise.set(null);
-    void this.router.navigate(['/letters', s.letterId]);
+    this.zone.run(() => this.envelopes.open(this.realCards()));
   }
 
   dropWord(): void {

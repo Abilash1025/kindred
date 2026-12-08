@@ -1,12 +1,14 @@
 <main id="top">
-  <!-- hero · copy on the left, four wax seals in one column with kind words raining down both sides -->
+  <!-- hero · copy on the left, four wax seals in one column with kind words raining down both sides
+       (phones follow the mobile mockup: one headline, one CTA, a free-falling heap, no door seals) -->
   <section class="hero kd-wrap" #hero>
     <div class="hero__copy">
       <h1 class="hero__brand">kindred</h1>
       <p class="hero__title">Kind words are light, <em>but they land.</em></p>
-      <p class="hero__line">
+      <p class="hero__line hero__line--desk">
         Your letters follow you, not your phone. Save a recovery key to get your mailbox back anywhere.
       </p>
+      <p class="hero__line hero__line--phone">Letters, kindness and questions between strangers. No signup.</p>
       <a class="hero__recovery" routerLink="/session-recovery">
         <svg lucideKeyRound class="kd-ic" [size]="19"></svg> How the recovery key works
       </a>
@@ -14,7 +16,7 @@
         <button type="button" class="kd-btn kd-btn--primary hero__cta" (click)="room.openCompose()">
           <svg lucideFeather class="kd-ic" [size]="19"></svg> Say something kind
         </button>
-        <button type="button" class="kd-btn kd-btn--ghost" (click)="browseWall()">
+        <button type="button" class="kd-btn kd-btn--ghost hero__browse" (click)="browseWall()">
           <svg lucideMailOpen class="kd-ic" [size]="19"></svg> Browse the wall
         </button>
       </div>
@@ -24,7 +26,11 @@
       <div class="hero__flow">
         <kd-hero-rain variant="flow" solids=".seal-row" [words]="pileWords" />
       </div>
-      <kd-hero-seals [doors]="doors" (pick)="openById($event)" />
+      <kd-hero-seals class="hero__seals" [doors]="doors" (pick)="openById($event)" />
+      <p class="hero__heap-hint">Tap a card or an envelope, or drag and throw it.</p>
+      <button type="button" class="kd-btn kd-btn--primary hero__wall-open" (click)="browseWall()">
+        Open the whole wall →
+      </button>
     </div>
   </section>
 

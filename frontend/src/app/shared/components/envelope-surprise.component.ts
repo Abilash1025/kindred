@@ -1,0 +1,70 @@
+import { Component, effect, ElementRef, inject, viewChild } from '@angular/core';
+import { Router } from '@angular/router';
+import { LucideArrowRight, LucideRefreshCw, LucideX } from '@lucide/angular';
+import { EnvelopeSurpriseService } from '../../core/kindred/envelope-surprise.service';
+import type { Surprise } from '../../core/kindred/hero-cards';
+
+/**
+ * Full-screen envelope reveal. Lives at the app root so the clipped hero rain cannot hide it on phones.
+ */
+@Component({
+  selector: 'app-envelope-surprise',
+  standalone: true,
+  imports: [LucideArrowRight, LucideRefreshCw, LucideX],
+  host: { '(document:keydown.escape)': 'close()' },
+  template: `
+    @if (peek.current(); as s) {
+      <div class="hr-reveal" role="dialog" aria-modal="true" aria-label="A surprise message" (click)="close()">
+        <div class="hr-reveal__card" #card tabindex="-1" (click)="$event.stopPropagation()">
+          <div class="hr-env" aria-hidden="true">
+            <span class="hr-env__back"></span>
+            <span class="hr-env__paper"></span>
+            <span class="hr-env__front"></span>
+            <span class="hr-env__flap"></span>
+            <i class="hr-env__seal"></i>
+          </div>
+          <div class="hr-reveal__msg">
+            <p class="hr-reveal__kicker">A little surprise from {{ s.from }}</p>
+            <p class="hr-reveal__text">“{{ s.text }}”</p>
+            <div class="hr-reveal__acts">
+              @if (s.letterId) {
+                <button type="button" class="hr-reveal__go" (click)="readLetter(s)">
+                  Read the whole letter <svg lucideArrowRight class="kd-ic" [size]="17"></svg>
+                </button>
+              }
+              <button type="button" class="hr-reveal__again" (click)="peek.another()">
+                <svg lucideRefreshCw class="kd-ic" [size]="16"></svg> Another surprise
+              </button>
+            </div>
+          </div>
+          <button type="button" class="hr-reveal__x" aria-label="Close" (click)="close()">
+            <svg lucideX class="kd-ic" [size]="20"></svg>
+          </button>
+        </div>
+      </div>
+    }
+  `,
+})
+export class EnvelopeSurpriseComponent {
+  readonly peek = inject(EnvelopeSurpriseService);
+  private readonly router = inject(Router);
+  private readonly card = viewChild<ElementRef<HTMLElement>>('card');
+
+  constructor() {
+    effect(() => {
+      if (!this.peek.current()) return;
+      queueMicrotask(() => this.card()?.nativeElement.focus({ preventScroll: true }));
+    });
+  }
+
+  close(): void {
+    this.peek.close();
+  }
+
+  readLetter(s: Surprise): void {
+    if (!s.letterId) return;
+    this.peek.prepareReadLetter();
+    this.peek.close();
+    void this.router.navigate(['/letters', s.letterId]);
+  }
+}
