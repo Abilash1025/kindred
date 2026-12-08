@@ -4945,14 +4945,13 @@ button.ww-bubble:focus-visible {
   }
 
   .kd-phone-room .mm__head {
-    position: sticky;
-    top: var(--phone-top);
-    z-index: 2;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 12px;
+    position: static;
+    z-index: auto;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 10px;
     padding: 14px 16px 12px;
-    text-align: center;
   }
 
   .kd-phone-room .mm__titles {
@@ -4961,19 +4960,21 @@ button.ww-bubble:focus-visible {
     text-align: left;
   }
 
+  /* Read / Write sits beside the Letters title — not a full-width row under it */
   .kd-phone-room .mm__switch {
-    order: 3;
-    display: flex;
-    justify-content: center;
-    width: 100%;
-    max-width: 280px;
-    margin-inline: auto;
+    order: 0;
+    display: inline-flex;
+    flex: none;
+    width: auto;
+    max-width: none;
+    margin: 0 0 0 auto;
   }
 
   .kd-phone-room .mm__switch button {
-    flex: 1;
-    min-height: 44px;
-    font-size: 15px;
+    flex: none;
+    min-height: 36px;
+    padding: 0 14px;
+    font-size: 13px;
   }
 
   .kd-phone-room .mm__main {
