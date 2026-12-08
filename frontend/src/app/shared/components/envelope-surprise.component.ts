@@ -11,10 +11,10 @@ import type { Surprise } from '../../core/kindred/hero-cards';
   selector: 'app-envelope-surprise',
   standalone: true,
   imports: [LucideArrowRight, LucideRefreshCw, LucideX],
-  host: { '(document:keydown.escape)': 'close()' },
+  host: { '(document:keydown.escape)': 'forceClose()' },
   template: `
     @if (peek.current(); as s) {
-      <div class="hr-reveal" role="dialog" aria-modal="true" aria-label="A surprise message" (click)="close()">
+      <div class="hr-reveal" role="dialog" aria-modal="true" aria-label="A surprise message" (click)="backdropClose()">
         <div class="hr-reveal__card" #card tabindex="-1" (click)="$event.stopPropagation()">
           <div class="hr-env" aria-hidden="true">
             <span class="hr-env__back"></span>
@@ -37,7 +37,7 @@ import type { Surprise } from '../../core/kindred/hero-cards';
               </button>
             </div>
           </div>
-          <button type="button" class="hr-reveal__x" aria-label="Close" (click)="close()">
+          <button type="button" class="hr-reveal__x" aria-label="Close" (click)="forceClose()">
             <svg lucideX class="kd-ic" [size]="20"></svg>
           </button>
         </div>
@@ -57,14 +57,19 @@ export class EnvelopeSurpriseComponent {
     });
   }
 
-  close(): void {
-    this.peek.close();
+  /** Scrim tap — blocked briefly after open so the same touch cannot dismiss it. */
+  backdropClose(): void {
+    this.peek.close(false);
+  }
+
+  forceClose(): void {
+    this.peek.close(true);
   }
 
   readLetter(s: Surprise): void {
     if (!s.letterId) return;
     this.peek.prepareReadLetter();
-    this.peek.close();
+    this.peek.close(true);
     void this.router.navigate(['/letters', s.letterId]);
   }
 }

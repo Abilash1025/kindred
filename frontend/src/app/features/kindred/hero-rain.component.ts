@@ -863,13 +863,16 @@ export class HeroRainComponent implements AfterViewInit, OnDestroy {
       down = null;
       if (!start?.card) return;
       const moved = Math.hypot(event.clientX - start.x, event.clientY - start.y);
-      if (moved > TAP_SLOP_PX || performance.now() - start.t > TAP_MAX_MS) return;
+      // Phones: a little finger drift is normal; envelopes get a looser tap so they still open.
+      const slop = start.card.kind === 'bubble' ? TAP_SLOP_PX * 2.5 : TAP_SLOP_PX;
+      if (moved > slop || performance.now() - start.t > TAP_MAX_MS) return;
       if (start.card.kind === 'word') {
         this.bump(start.card);
         return;
       }
       // Envelopes burst away and open the surprise (the reveal lives on the page root, so it stays visible).
       if (start.card.kind === 'bubble') {
+        event.preventDefault();
         const item = this.items.find((i) => i.card === start.card);
         if (item) this.retire(item, true);
       }

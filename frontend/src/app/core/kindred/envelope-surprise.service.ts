@@ -9,6 +9,8 @@ export class EnvelopeSurpriseService {
   private pool: readonly HeroCard[] = [];
   private at = 0;
   private beforeRead: (() => void) | null = null;
+  /** Ignores the synthetic click that follows a touch open on phones (would hit the scrim and close). */
+  private openedAt = 0;
 
   /**
    * Opens the next surprise from the cards on show.
@@ -17,11 +19,13 @@ export class EnvelopeSurpriseService {
   open(cards: readonly HeroCard[], beforeRead?: () => void): void {
     this.pool = cards;
     this.beforeRead = beforeRead ?? null;
+    this.openedAt = performance.now();
     this.current.set(pickSurprise(this.pool, this.at++));
   }
 
   /** Opens another surprise from the same pool. */
   another(): void {
+    this.openedAt = performance.now();
     this.current.set(pickSurprise(this.pool, this.at++));
   }
 
@@ -31,7 +35,9 @@ export class EnvelopeSurpriseService {
     this.beforeRead = null;
   }
 
-  close(): void {
+  /** Backdrop taps ignore a short window so the touch that opened the reveal cannot close it. Explicit close (X / Esc) always wins. */
+  close(force = false): void {
+    if (!force && performance.now() - this.openedAt < 450) return;
     this.beforeRead = null;
     this.current.set(null);
   }
