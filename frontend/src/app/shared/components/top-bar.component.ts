@@ -1,17 +1,17 @@
 import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { LucideFeather, LucideHeart, LucideInbox, LucideKeyRound } from '@lucide/angular';
+import { LucideFeather, LucideInbox, LucideKeyRound } from '@lucide/angular';
 import { RoomService } from '../../core/kindred/room.service';
 import { SessionService } from '../../core/services/session.service';
 
 @Component({
   selector: 'app-top-bar',
   standalone: true,
-  imports: [RouterLink, LucideHeart, LucideInbox, LucideFeather, LucideKeyRound],
+  imports: [RouterLink, LucideInbox, LucideFeather, LucideKeyRound],
   template: `
     <header class="kd-pill">
       <a class="kd-brand" routerLink="/" (click)="toTop()" aria-label="Kindred, back to top">
-        <span class="kd-brand__mark wall-pin" aria-hidden="true"><svg lucideHeart class="kd-ic" [size]="20"></svg></span>
+        <img class="kd-brand__icon" src="brand/kindred-icon.png" width="38" height="38" alt="" />
         <span class="kd-brand__name">kindred</span>
       </a>
       <a class="top-key" routerLink="/session-recovery" aria-label="Recovery key: get your mailbox back on any device">
