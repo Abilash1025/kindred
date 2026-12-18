@@ -1,7 +1,7 @@
 {
-  "name": "kindred-monorepo",
+  "name": "kindout-monorepo",
   "private": true,
-  "description": "Kindred — Different lives. Shared feelings. One world.",
+  "description": "Kindout — Different lives. Shared feelings. One world.",
   "scripts": {
     "dev:backend": "npm --prefix backend run start:dev",
     "dev:frontend": "npm --prefix frontend run start",

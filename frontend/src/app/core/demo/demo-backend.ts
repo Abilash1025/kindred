@@ -239,7 +239,7 @@ export class DemoBackend {
         const match = parsed.pathname.match(pattern);
         if (match) return run(match, call);
       }
-      throw new DemoFailure(404, 'That part of Kindred is not available in the demo.');
+      throw new DemoFailure(404, 'That part of Kindout is not available in the demo.');
     } catch (err) {
       if (err instanceof DemoFailure) return { status: err.status, body: { message: err.message } };
       throw err;
@@ -383,7 +383,7 @@ export class DemoBackend {
       {
         publicId: this.id('notice'),
         type: 'SYSTEM',
-        title: 'Welcome to the Kindred demo',
+        title: 'Welcome to the Kindout demo',
         body: 'This preview runs on sample letters. What you write stays in this tab and is never sent.',
         actionPath: '/about',
         referencePublicId: null,

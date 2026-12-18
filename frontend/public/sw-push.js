@@ -4,7 +4,7 @@ self.addEventListener('push', (event) => {
   }
 
   let payload = {
-    title: 'Kindred',
+    title: 'Kindout',
     body: 'A new message arrived in your anonymous inbox.',
     url: '/inbox',
   };

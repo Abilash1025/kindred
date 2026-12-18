@@ -34,7 +34,7 @@ import {
           <p class="info__eyebrow">Safety centre</p>
           <h1 class="info__title">Gentle, honest, and <em>safe.</em></h1>
           <p class="info__lede">
-            Being anonymous should feel freeing, never reckless. Kindred pairs clear boundaries with tools that are always
+            Being anonymous should feel freeing, never reckless. Kindout pairs clear boundaries with tools that are always
             one tap away, and checks every word before a stranger reads it.
           </p>
         </div>
@@ -94,7 +94,7 @@ import {
       <section class="info-help">
         <h2 class="info-help__title">If you or someone you know is in immediate distress</h2>
         <p class="info-card__fine">
-          Kindred is a place for kind words between strangers, not an emergency or clinical service. If you feel
+          Kindout is a place for kind words between strangers, not an emergency or clinical service. If you feel
           overwhelmed or unsafe, please contact a local crisis line, or visit
           <a href="https://findahelpline.com" target="_blank" rel="noopener noreferrer">findahelpline.com</a> for free,
           confidential support in your country.

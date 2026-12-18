@@ -22,7 +22,7 @@ async function bootstrap(): Promise<void> {
     origin: frontendOrigin,
     credentials: true,
     methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'X-Kindred-Csrf'],
+    allowedHeaders: ['Content-Type', 'X-Kindout-Csrf'],
   });
 
   app.useGlobalPipes(
@@ -35,9 +35,9 @@ async function bootstrap(): Promise<void> {
   );
 
   const swaggerConfig = new DocumentBuilder()
-    .setTitle('Kindred API')
+    .setTitle('Kindout API')
     .setDescription(
-      'Kindred — Different lives. Shared feelings. One world. Signup-free anonymous human connection API.',
+      'Kindout — Different lives. Shared feelings. One world. Signup-free anonymous human connection API.',
     )
     .setVersion('1.0.0')
     .addCookieAuth('kindred_sid')

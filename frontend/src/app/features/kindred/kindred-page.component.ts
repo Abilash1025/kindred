@@ -13,7 +13,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRouteSnapshot, NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
+import { ActivatedRouteSnapshot, NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import {
   LucideDynamicIcon,
   LucideEarth,
@@ -21,9 +21,7 @@ import {
   LucideHandHeart,
   LucideHeartHandshake,
   LucideInbox,
-  LucideKeyRound,
   LucideMail,
-  LucideMailOpen,
   type LucideIconInput,
 } from '@lucide/angular';
 import { filter } from 'rxjs';
@@ -32,8 +30,7 @@ import { RoomService } from '../../core/kindred/room.service';
 import { SheetComponent } from '../../shared/components/sheet.component';
 import { ComposeSheetComponent } from './compose-sheet.component';
 import { FloatingNotesComponent } from './floating-notes.component';
-import { HeroRainComponent } from './hero-rain.component';
-import { HeroSealsComponent } from './hero-seals.component';
+import { MeridianHeroComponent } from './meridian-hero.component';
 import { KindnessAskComponent } from './kindness-ask.component';
 import { KindnessGiveComponent } from './kindness-give.component';
 import { LetterComposerComponent } from './letter-composer.component';
@@ -119,12 +116,10 @@ const PILE_WORDS = [
   imports: [
     NgTemplateOutlet,
     RouterOutlet,
-    RouterLink,
     SheetComponent,
     ComposeSheetComponent,
     RequestSheetComponent,
-    HeroRainComponent,
-    HeroSealsComponent,
+    MeridianHeroComponent,
     WallSectionComponent,
     LetterJourneyComponent,
     FloatingNotesComponent,
@@ -135,8 +130,6 @@ const PILE_WORDS = [
     WorldPanelComponent,
     MailboxPanelComponent,
     LucideDynamicIcon,
-    LucideKeyRound,
-    LucideMailOpen,
     LucideFeather,
     LucideHandHeart,
     LucideHeartHandshake,
@@ -155,8 +148,6 @@ export class KindredPageComponent implements AfterViewInit {
   private static readonly PHONE_QUERY = '(max-width: 560px)';
 
   readonly pileWords = PILE_WORDS;
-  /** The four doors on the hero. */
-  readonly doors = RAIL_ITEMS;
 
   /** Panels mount on first visit and then stay alive so drafts survive tab switches. */
   readonly visitedTabs = signal<ReadonlySet<RoomTab>>(new Set());
@@ -166,7 +157,6 @@ export class KindredPageComponent implements AfterViewInit {
   readonly sheetOpen = signal(false);
   readonly sheetLabel = signal('Details');
   readonly sheetWide = signal(false);
-  readonly fabShown = signal(false);
   /**
    * Detail sheets and the compose sheet open on top of the mailroom; the mailroom steps aside while they do
    * (it stays mounted, so drafts and scroll state survive) instead of stacking two dialogs.
@@ -205,7 +195,6 @@ export class KindredPageComponent implements AfterViewInit {
   readonly kindnessSeen = computed(() => this.visitedSubs().has('ask') || this.visitedSubs().has('give'));
   readonly kindnessOpen = computed(() => this.room.sub() === 'ask' || this.room.sub() === 'give');
 
-  private readonly heroEl = viewChild.required<ElementRef<HTMLElement>>('hero');
   private readonly mainEl = viewChild<ElementRef<HTMLElement>>('mmMain');
   private readonly wall = viewChild.required(WallSectionComponent);
   private backgroundUrl: string | null = null;
@@ -241,7 +230,6 @@ export class KindredPageComponent implements AfterViewInit {
 
   ngAfterViewInit(): void {
     this.sync();
-    this.watchFab();
     const mq = this.document.defaultView?.matchMedia(KindredPageComponent.PHONE_QUERY);
     if (!mq) return;
     const onChange = () => this.zone.run(() => this.phoneShell.set(mq.matches));
@@ -329,27 +317,6 @@ export class KindredPageComponent implements AfterViewInit {
     return path !== '/';
   }
 
-  private watchFab(): void {
-    this.zone.runOutsideAngular(() => {
-      let heroVisible = true;
-      let footVisible = false;
-      const update = () => {
-        const shown = !heroVisible && !footVisible;
-        if (shown !== this.fabShown()) this.zone.run(() => this.fabShown.set(shown));
-      };
-      const io = new IntersectionObserver((entries) => {
-        for (const entry of entries) {
-          if (entry.target === this.heroEl().nativeElement) heroVisible = entry.isIntersecting;
-          else footVisible = entry.isIntersecting;
-        }
-        update();
-      });
-      io.observe(this.heroEl().nativeElement);
-      const foot = document.querySelector('.foot');
-      if (foot) io.observe(foot);
-      this.destroyRef.onDestroy(() => io.disconnect());
-    });
-  }
 }
 
 function deepest(route: ActivatedRouteSnapshot): ActivatedRouteSnapshot {

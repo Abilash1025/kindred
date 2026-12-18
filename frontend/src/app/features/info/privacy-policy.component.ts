@@ -2,7 +2,7 @@ import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LucideArchive, LucideBell, LucideCookie, LucideEyeOff, LucideKeyRound, LucideLockKeyhole } from '@lucide/angular';
 
-/** What Kindred keeps, what it never asks for, and how long it keeps it. */
+/** What Kindout keeps, what it never asks for, and how long it keeps it. */
 @Component({
   selector: 'app-privacy-policy',
   standalone: true,
@@ -15,7 +15,7 @@ import { LucideArchive, LucideBell, LucideCookie, LucideEyeOff, LucideKeyRound, 
           <p class="info__eyebrow">Privacy</p>
           <h1 class="info__title">Made to work with <em>no sign-up.</em></h1>
           <p class="info__lede">
-            Kindred keeps only what it needs to deliver your letters, match kindness and hold your mailbox, and it never
+            Kindout keeps only what it needs to deliver your letters, match kindness and hold your mailbox, and it never
             asks who you are.
           </p>
         </div>
@@ -67,7 +67,7 @@ import { LucideArchive, LucideBell, LucideCookie, LucideEyeOff, LucideKeyRound, 
 
       <p class="info__foot">
         Questions about any of this? Read the <a routerLink="/safety">safety centre</a> or learn
-        <a routerLink="/about">what Kindred is for</a>.
+        <a routerLink="/about">what Kindout is for</a>.
       </p>
     </div>
   `,

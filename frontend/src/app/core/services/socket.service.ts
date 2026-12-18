@@ -46,7 +46,7 @@ export class SocketService implements OnDestroy {
       this.connected.set(false);
     });
 
-    this.socket.on('kindred:notification', (payload: InboxNotificationItem) => {
+    this.socket.on('kindout:notification', (payload: InboxNotificationItem) => {
       this.notificationSubject.next(payload);
       this.toastService.show({
         tone: 'info',
@@ -57,21 +57,21 @@ export class SocketService implements OnDestroy {
       });
     });
 
-    this.socket.on('kindred:unread-count', (data: { unreadCount: number }) => {
+    this.socket.on('kindout:unread-count', (data: { unreadCount: number }) => {
       if (typeof data?.unreadCount === 'number') {
         this.sessionService.setUnreadCount(data.unreadCount);
       }
     });
 
     this.socket.on(
-      'kindred:conversation-message',
+      'kindout:conversation-message',
       (payload: ConversationMessageItem & { conversationPublicId: string }) => {
         this.conversationMessageSubject.next(payload);
       },
     );
 
     this.socket.on(
-      'kindred:conversation-status',
+      'kindout:conversation-status',
       (payload: { conversationPublicId: string; status: string }) => {
         this.conversationStatusSubject.next(payload);
       },

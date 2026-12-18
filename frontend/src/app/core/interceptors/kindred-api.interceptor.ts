@@ -33,16 +33,16 @@ export function extractErrorMessage(err: unknown, fallback = 'Something went wro
   return fallback;
 }
 
-export const kindredApiInterceptor: HttpInterceptorFn = (req, next) => {
+export const kindoutApiInterceptor: HttpInterceptorFn = (req, next) => {
   const isMutating = !SAFE_METHODS.has(req.method.toUpperCase());
-  const csrfToken = readCookie('kindred_csrf') || sessionStorage.getItem('knd_csrf');
+  const csrfToken = readCookie('kindout_csrf') || sessionStorage.getItem('knd_csrf');
 
   const updatedReq = req.clone({
     withCredentials: true,
     ...(isMutating && csrfToken
       ? {
           setHeaders: {
-            'X-Kindred-Csrf': csrfToken,
+            'X-Kindout-Csrf': csrfToken,
           },
         }
       : {}),

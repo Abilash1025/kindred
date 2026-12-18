@@ -1,38 +1,7 @@
 <main id="top" class="kd-home" [class.is-away]="phoneAway()" [attr.aria-hidden]="phoneAway() ? 'true' : null">
-  <!-- hero · copy on the left, four wax seals in one column with kind words raining down both sides
-       (phones follow the mobile mockup: one headline, one CTA, a free-falling heap, no door seals) -->
-  <section class="hero kd-wrap" #hero>
-    <div class="hero__copy">
-      <h1 class="hero__brand">kindred</h1>
-      <p class="hero__title">Kind words are light, <em>but they land.</em></p>
-      <p class="hero__line hero__line--desk">
-        Your letters follow you, not your phone. Save a recovery key to get your mailbox back anywhere.
-      </p>
-      <p class="hero__line hero__line--phone">Letters, kindness and questions between strangers. No signup.</p>
-      <a class="hero__recovery" routerLink="/session-recovery">
-        <svg lucideKeyRound class="kd-ic" [size]="19"></svg> How the recovery key works
-      </a>
-      <div class="hero__actions">
-        <button type="button" class="kd-btn kd-btn--primary hero__cta" (click)="room.openCompose()">
-          <svg lucideFeather class="kd-ic" [size]="19"></svg> Say something kind
-        </button>
-        <button type="button" class="kd-btn kd-btn--ghost hero__browse" (click)="browseWall()">
-          <svg lucideMailOpen class="kd-ic" [size]="19"></svg> Browse the wall
-        </button>
-      </div>
-    </div>
-
-    <div class="hero__stage">
-      <div class="hero__flow">
-        <kd-hero-rain variant="flow" solids=".seal-row" [words]="pileWords" />
-      </div>
-      <kd-hero-seals class="hero__seals" [doors]="doors" (pick)="openById($event)" />
-      <p class="hero__heap-hint">Tap a card or an envelope, or drag and throw it.</p>
-      <button type="button" class="kd-btn kd-btn--primary hero__wall-open" (click)="browseWall()">
-        Open the whole wall →
-      </button>
-    </div>
-  </section>
+  <div>
+    <kd-meridian-hero [words]="pileWords" (openRoom)="openById($event)" (openWall)="browseWall()" />
+  </div>
 
   <!-- the wall · filters above a heap of falling real cards; See more makes the heap taller -->
   <kd-wall-section [words]="pileWords" />
@@ -59,18 +28,6 @@
     </div>
   </section>
 </main>
-
-<button
-  type="button"
-  class="wall-fab"
-  [class.is-shown]="fabShown() && !sheetOpen() && !room.composeOpen() && !mailroomOpen()"
-  [attr.aria-hidden]="!fabShown()"
-  [tabIndex]="fabShown() ? 0 : -1"
-  aria-label="Say something kind"
-  (click)="room.openCompose()"
->
-  <svg lucideFeather class="kd-ic" [size]="24"></svg><span>Say something kind</span>
-</button>
 
 <kd-compose-sheet />
 <kd-request-sheet />

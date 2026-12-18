@@ -1,4 +1,5 @@
-import { Component, effect, ElementRef, inject, viewChild } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+import { Component, effect, ElementRef, inject, OnDestroy, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { LucideArrowRight, LucideRefreshCw, LucideX } from '@lucide/angular';
 import { EnvelopeSurpriseService } from '../../core/kindred/envelope-surprise.service';
@@ -45,16 +46,46 @@ import type { Surprise } from '../../core/kindred/hero-cards';
     }
   `,
 })
-export class EnvelopeSurpriseComponent {
+export class EnvelopeSurpriseComponent implements OnDestroy {
   readonly peek = inject(EnvelopeSurpriseService);
   private readonly router = inject(Router);
+  private readonly document = inject(DOCUMENT);
+  private readonly host = inject(ElementRef<HTMLElement>);
   private readonly card = viewChild<ElementRef<HTMLElement>>('card');
+  private reveal: HTMLElement | null = null;
 
   constructor() {
     effect(() => {
-      if (!this.peek.current()) return;
-      queueMicrotask(() => this.card()?.nativeElement.focus({ preventScroll: true }));
+      const open = !!this.peek.current();
+      queueMicrotask(() => {
+        this.detachWheel();
+        if (!open) return;
+        this.card()?.nativeElement.focus({ preventScroll: true });
+        const reveal = this.host.nativeElement.querySelector<HTMLElement>('.hr-reveal');
+        if (!reveal) return;
+        this.reveal = reveal;
+        reveal.addEventListener('wheel', this.onBackdropWheel, { passive: false });
+      });
     });
+  }
+
+  /** Wheel on the dimmed page scrolls that page. Wheel on the letter scrolls the letter when it is taller than the screen. */
+  private readonly onBackdropWheel = (event: WheelEvent): void => {
+    const reveal = this.reveal;
+    const target = event.target;
+    if (!reveal || !(target instanceof Element) || target.closest('.hr-reveal__card')) return;
+    if (reveal.scrollHeight > reveal.clientHeight + 2) return;
+    event.preventDefault();
+    this.document.defaultView?.scrollBy(0, event.deltaY);
+  };
+
+  ngOnDestroy(): void {
+    this.detachWheel();
+  }
+
+  private detachWheel(): void {
+    this.reveal?.removeEventListener('wheel', this.onBackdropWheel);
+    this.reveal = null;
   }
 
   /** Scrim tap — blocked briefly after open so the same touch cannot dismiss it. */

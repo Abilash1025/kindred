@@ -1,0 +1,139 @@
+<div class="mh-fit" #fit>
+  <div class="mh" #board>
+    <svg class="mh-wave" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="mh-wg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#8a2846" />
+          <stop offset="1" stop-color="#5a1229" />
+        </linearGradient>
+        <linearGradient id="mh-pk" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#f6d3de" stop-opacity=".22" />
+          <stop offset=".5" stop-color="#e58aa6" stop-opacity=".85" />
+          <stop offset="1" stop-color="#f6d3de" stop-opacity=".22" />
+        </linearGradient>
+      </defs>
+      <rect x="50" y="0" width="50" height="100" fill="url(#mh-wg)" />
+    </svg>
+
+    <div class="mh-left">
+      <div class="mh-intro">
+        <p class="mh-eyebrow">Anonymous kindness</p>
+        <h1 class="mh-brand">kindout <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.6A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/></svg></h1>
+        <h2>A kind word,<br />given to a <em>stranger.</em></h2>
+        <p class="mh-copy">A quiet place to spread kindness and give it away. Leave a letter, answer someone far away, or ask for a warm word. No name. No audience.</p>
+      </div>
+      <ul class="mh-why">
+        <li><span>01</span><b>Spread it</b><em>It travels farther when it is not kept.</em></li>
+        <li><span>02</span><b>Give it away</b><em>Anonymous, and free to send.</em></li>
+        <li><span>03</span><b>Let it land</b><em>Someone may need your words.</em></li>
+      </ul>
+      @if (given(); as tally) {
+        <ul class="mh-given" aria-label="Already on Kindout">
+          <li class="mh-given__letters">
+            <span aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg></span>
+            <b>{{ tally.letters }}</b>
+            <em>Letters</em>
+          </li>
+          <li class="mh-given__notes">
+            <span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></span>
+            <b>{{ tally.kindness }}</b>
+            <em>Notes</em>
+          </li>
+          <li class="mh-given__questions">
+            <span aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.2 2.4c-.7.3-1.2.9-1.2 1.6V14"/><path d="M12 17h.01"/></svg></span>
+            <b>{{ tally.questions }}</b>
+            <em>Questions</em>
+          </li>
+        </ul>
+      }
+      <div class="mh-base">
+        <a class="mh-key" routerLink="/session-recovery">
+          <span class="mh-key__ic" aria-hidden="true"><svg lucideKeyRound class="kd-ic" [size]="20"></svg></span>
+          <span><b>Recovery key</b><small>Same mailbox on any device. Save it once. No account, no email.</small></span>
+          <span class="mh-key__go" aria-hidden="true"><svg lucideArrowRight class="kd-ic" [size]="18"></svg></span>
+        </a>
+        <p class="mh-foot">Spread kindness. Always.</p>
+      </div>
+    </div>
+
+    <div class="mh-right">
+      <div class="mhr-aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="mhr-grain" aria-hidden="true"></div>
+      <h2 class="mhr-title">Tap a room.<br />Ask, write, give, or <em>open.</em></h2>
+      <div class="mhr-stage">
+        <svg class="mhr-links" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M33 10 C46 10 38 44 41 56" />
+          <path d="M67 28 C54 28 62 46 59 58" />
+          <path d="M33 64 C38 64 38 66 41 66" />
+          <path d="M67 82 C54 82 62 72 59 68" />
+        </svg>
+        <div class="mhr-halo" aria-hidden="true"></div>
+        <div class="mhr-mail" #mb>
+          <svg viewBox="0 0 180 250" aria-hidden="true">
+            <defs>
+              <linearGradient id="mh-pb" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffe9ee"/><stop offset=".45" stop-color="#fffaf7"/><stop offset="1" stop-color="#e6cfd6"/></linearGradient>
+              <linearGradient id="mh-pc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c8365f"/><stop offset="1" stop-color="#8d2048"/></linearGradient>
+              <radialGradient id="mh-pg" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffe3a8"/><stop offset="1" stop-color="#ffe3a8" stop-opacity="0"/></radialGradient>
+            </defs>
+            <circle class="mhr-lamp" cx="90" cy="12" r="16" fill="url(#mh-pg)"/>
+            <circle cx="90" cy="12" r="5" fill="#f0c27a"/><rect x="87" y="14" width="6" height="12" rx="2" fill="#e8a64f"/>
+            <path d="M22 236V100a68 68 0 0 1 136 0v136z" fill="url(#mh-pb)"/>
+            <path d="M22 100a68 68 0 0 1 136 0" fill="none" stroke="url(#mh-pc)" stroke-width="7"/>
+            <rect x="44" y="64" width="92" height="14" rx="7" fill="#4a0e24"/>
+            <rect x="46" y="68" width="88" height="6" rx="3" fill="#ffd27a" opacity=".35"/>
+            <rect x="40" y="60" width="100" height="22" rx="11" fill="none" stroke="url(#mh-pc)" stroke-width="3"/>
+            <circle cx="90" cy="150" r="40" fill="#fff" stroke="url(#mh-pc)" stroke-width="3"/>
+            <text x="52" y="168" font-family="Fraunces, Georgia, serif" font-weight="700" font-size="46" fill="#2a1a3e">K</text>
+            <path class="mhr-beat" d="M112 166c-12-8-19-14-19-22 0-5 4-9 9-9 3 0 6 2 8 5 2-3 5-5 8-5 5 0 9 4 9 9 0 8-7 14-19 22z" transform="translate(-1 -6)" fill="#c0305c"/>
+            <rect x="12" y="226" width="156" height="22" rx="8" fill="url(#mh-pc)"/>
+            <rect x="22" y="232" width="136" height="3" rx="1.5" fill="rgba(255,255,255,.35)"/>
+          </svg>
+        </div>
+        <button type="button" class="mhr-room mhr-room--a" (click)="openRoom.emit('world')">
+          <span class="mhr-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg></span>
+          <span class="mhr-copy"><small>01</small><b>Ask the world</b><em>Questions for strangers</em></span>
+        </button>
+        <button type="button" class="mhr-room mhr-room--b" (click)="openRoom.emit('letters')">
+          <span class="mhr-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg></span>
+          <span class="mhr-copy"><small>02</small><b>Letters</b><em>Read one, or write one</em></span>
+        </button>
+        <button type="button" class="mhr-room mhr-room--c" (click)="openRoom.emit('kindness')">
+          <span class="mhr-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></span>
+          <span class="mhr-copy"><small>03</small><b>Kindness</b><em>Ask for warm words, or give some</em></span>
+        </button>
+        <button type="button" class="mhr-room mhr-room--d" (click)="openRoom.emit('mailbox')">
+          <span class="mhr-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 13l3-8h12l3 8v6H3z"/><path d="M3 13h5l1 3h6l1-3h5"/></svg></span>
+          <span class="mhr-copy"><small>04</small><b>Mailbox</b><em>What came back to you</em></span>
+        </button>
+      </div>
+      <div class="mhr-ribbon">
+        <div class="mhr-track">
+          @for (item of ribbon(); track item.key) {
+            @if (item.kind === 'envelope') {
+              <button type="button" class="mhr-tag mhr-tag--env" aria-label="Open a surprise letter" (click)="openNote(item)">
+                <svg viewBox="0 0 56 38" aria-hidden="true"><rect x="1" y="7" width="54" height="29" rx="3" fill="#fff6f8" stroke="#e7a8ba" stroke-width="1.4"/><path d="M2 9 L28 22 L54 9" fill="none" stroke="#e7a8ba" stroke-width="1.5" stroke-linejoin="round"/></svg>
+              </button>
+            } @else {
+              <button type="button" class="mhr-tag" [class.mhr-tag--letter]="item.kind === 'letter'" [class.mhr-tag--kind]="item.kind === 'request' || item.kind === 'word'" (click)="openNote(item)">{{ item.text }}</button>
+            }
+          }
+        </div>
+        <div class="mhr-track mhr-track--rev">
+          @for (item of ribbonBack(); track item.key) {
+            @if (item.kind === 'envelope') {
+              <button type="button" class="mhr-tag mhr-tag--env" aria-label="Open a surprise letter" (click)="openNote(item)">
+                <svg viewBox="0 0 56 38" aria-hidden="true"><rect x="1" y="7" width="54" height="29" rx="3" fill="#fff6f8" stroke="#e7a8ba" stroke-width="1.4"/><path d="M2 9 L28 22 L54 9" fill="none" stroke="#e7a8ba" stroke-width="1.5" stroke-linejoin="round"/></svg>
+              </button>
+            } @else {
+              <button type="button" class="mhr-tag" [class.mhr-tag--letter]="item.kind === 'letter'" [class.mhr-tag--kind]="item.kind === 'request' || item.kind === 'word'" (click)="openNote(item)">{{ item.text }}</button>
+            }
+          }
+        </div>
+      </div>
+      <button type="button" class="mhr-cta" (click)="openWall.emit()">
+        Open the wall
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </button>
+    </div>
+  </div>
+</div>

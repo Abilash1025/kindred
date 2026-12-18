@@ -128,7 +128,7 @@ import { RelativeTimePipe } from '../../shared/pipes/relative-time.pipe';
                         } @else if (reply.isFromLetterAuthor) {
                           Letter Writer
                         } @else {
-                          Kindred Reader
+                          Kindout Reader
                         }
                       </span>
                       <span class="small knd-muted">{{ reply.createdAt | relativeTime }}</span>

@@ -83,14 +83,14 @@ export class NotificationsGateway implements OnGatewayConnection, OnGatewayDisco
     if (!this.server) {
       return;
     }
-    this.server.to(this.userRoom(anonymousUserId)).emit('kindred:notification', payload);
+    this.server.to(this.userRoom(anonymousUserId)).emit('kindout:notification', payload);
   }
 
   emitUnreadCount(anonymousUserId: number, unreadCount: number): void {
     if (!this.server) {
       return;
     }
-    this.server.to(this.userRoom(anonymousUserId)).emit('kindred:unread-count', { unreadCount });
+    this.server.to(this.userRoom(anonymousUserId)).emit('kindout:unread-count', { unreadCount });
   }
 
   emitConversationEvent(
@@ -101,6 +101,6 @@ export class NotificationsGateway implements OnGatewayConnection, OnGatewayDisco
     if (!this.server) {
       return;
     }
-    this.server.to(this.userRoom(anonymousUserId)).emit(`kindred:conversation-${event}`, payload);
+    this.server.to(this.userRoom(anonymousUserId)).emit(`kindout:conversation-${event}`, payload);
   }
 }

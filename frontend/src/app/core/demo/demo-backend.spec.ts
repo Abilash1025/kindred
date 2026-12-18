@@ -54,7 +54,7 @@ describe('DemoBackend', () => {
   it('puts a new open letter on the wall and opens it', () => {
     const created = backend.handle('POST', '/api/letters', {
       title: 'Hello from the demo',
-      content: 'A short note written while trying out the Kindred demo.',
+      content: 'A short note written while trying out the Kindout demo.',
       category: 'HOPE',
       visibility: 'PUBLIC',
     });

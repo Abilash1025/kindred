@@ -54,6 +54,7 @@ let openSheets = 0;
 })
 export class SheetComponent implements OnDestroy {
   private readonly document = inject(DOCUMENT);
+  private readonly host = inject(ElementRef<HTMLElement>);
   private readonly envelopes = inject(EnvelopeSurpriseService);
 
   readonly open = input(false);
@@ -138,6 +139,8 @@ export class SheetComponent implements OnDestroy {
       this.returnFocus = active instanceof HTMLElement ? active : null;
     }
     this.body().nativeElement.scrollTop = 0;
+    this.host.nativeElement.removeEventListener('wheel', this.onBackdropWheel);
+    this.host.nativeElement.addEventListener('wheel', this.onBackdropWheel, { passive: false });
     // Focus the dialog itself: screen readers announce it, and touch screens do not draw a focus ring on the close button.
     queueMicrotask(() => this.panel().nativeElement.focus({ preventScroll: true }));
   }
@@ -160,9 +163,18 @@ export class SheetComponent implements OnDestroy {
   private unlock(): void {
     if (!this.locked) return;
     this.locked = false;
+    this.host.nativeElement.removeEventListener('wheel', this.onBackdropWheel);
     openSheets = Math.max(0, openSheets - 1);
     if (openSheets === 0) this.document.documentElement.classList.remove('kd-locked');
   }
+
+  /** The dimmed page behind a sheet stays scrollable. The sheet itself still scrolls its own text. */
+  private readonly onBackdropWheel = (event: WheelEvent): void => {
+    const target = event.target;
+    if (!(target instanceof Element) || target.closest('.kd-sheet__panel')) return;
+    event.preventDefault();
+    this.document.defaultView?.scrollBy(0, event.deltaY);
+  };
 
   private trapFocus(event: KeyboardEvent): void {
     const nodes = Array.from(this.panel().nativeElement.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(

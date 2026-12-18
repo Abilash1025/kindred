@@ -1,5 +1,5 @@
 import type { HttpInterceptorFn } from '@angular/common/http';
-import { kindredApiInterceptor } from '../interceptors/kindred-api.interceptor';
+import { kindoutApiInterceptor } from '../interceptors/kindred-api.interceptor';
 
 /**
  * The one place the GitHub Pages build differs from a normal build. The Pages build swaps this whole file for
@@ -10,4 +10,4 @@ import { kindredApiInterceptor } from '../interceptors/kindred-api.interceptor';
 export const DEMO_MODE = false;
 
 /** What the app's HTTP client runs every request through. */
-export const API_INTERCEPTORS: readonly HttpInterceptorFn[] = [kindredApiInterceptor];
+export const API_INTERCEPTORS: readonly HttpInterceptorFn[] = [kindoutApiInterceptor];

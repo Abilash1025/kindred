@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { LucideFeather, LucideGlobe, LucideHandHeart, LucideHeart, LucideMail } from '@lucide/angular';
 import { RoomService } from '../../core/kindred/room.service';
 
-/** What Kindred is, and why it is built the way it is. */
+/** What Kindout is, and why it is built the way it is. */
 @Component({
   selector: 'app-about-kindred',
   standalone: true,
@@ -13,7 +13,7 @@ import { RoomService } from '../../core/kindred/room.service';
       <header class="info__hero">
         <span class="info__mark"><svg lucideHeart class="kd-ic" [size]="30"></svg></span>
         <div>
-          <p class="info__eyebrow">About Kindred</p>
+          <p class="info__eyebrow">About Kindout</p>
           <h1 class="info__title">Different lives. Shared feelings. <em>One world.</em></h1>
           <p class="info__lede">A quiet room with warm paper and honest strangers, for the moments when noise isn’t what you need.</p>
         </div>
@@ -22,7 +22,7 @@ import { RoomService } from '../../core/kindred/room.service';
       <article class="info-letter">
         <p>
           Most of the internet rewards performing: profiles, follower counts, outrage, endless feeds competing for your
-          attention. Kindred is built as the opposite.
+          attention. Kindout is built as the opposite.
         </p>
         <p>
           Take away usernames, status and algorithms, and something gentle is left. People on opposite sides of the world
@@ -33,7 +33,7 @@ import { RoomService } from '../../core/kindred/room.service';
           Every letter, every kind note and every answer here comes from a real person taking a quiet minute to speak to
           another. No one is selling you anything, and no one will ever know your name.
         </p>
-        <p class="info-letter__sign">With warmth, the people who made Kindred</p>
+        <p class="info-letter__sign">With warmth, the people who made Kindout</p>
       </article>
 
       <div class="info__grid info__grid--3">
@@ -65,7 +65,7 @@ import { RoomService } from '../../core/kindred/room.service';
     </div>
   `,
 })
-export class AboutKindredComponent {
+export class AboutKindoutComponent {
   private readonly room = inject(RoomService);
 
   open(tab: 'letters' | 'world', sub?: 'write' | 'give'): void {

@@ -16,6 +16,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { LucideEarth, LucideHandHeart, LucideMail, LucideMapPin, LucidePlus } from '@lucide/angular';
+import { gsap } from 'gsap';
 import Matter from 'matter-js';
 import { EnvelopeSurpriseService } from '../../core/kindred/envelope-surprise.service';
 import {
@@ -69,6 +70,8 @@ const PREFILL = 0.78;
 const MAX_CARD_SCALE = 1.45;
 const TAP_SLOP_PX = 8;
 const TAP_MAX_MS = 500;
+/** Heap only: live cards stop above the caught row, so that row stays visible. */
+const GROUND_LIFT = 74;
 
 interface RainItem {
   node: HTMLElement;
@@ -86,9 +89,25 @@ interface RainItem {
 @Component({
   selector: 'kd-hero-rain',
   standalone: true,
-  imports: [LucidePlus],
+  imports: [LucidePlus, LucideMail],
   template: `
     <div class="hr" [class.hr--flow]="variant() === 'flow'" #field>
+      @if (variant() === 'heap') {
+        <div class="hr__land" aria-hidden="true">
+          <div class="hr-land hr-land--letter">
+            <span>Gratitude</span>
+            <b>A small note, still warm.</b>
+          </div>
+          <div class="hr-land hr-land--word hr-land--blush">you matter</div>
+          <div class="hr-land hr-land--bubble"><svg lucideMail class="kd-ic" [size]="18"></svg></div>
+          <div class="hr-land hr-land--word hr-land--navy">be gentle</div>
+          <div class="hr-land hr-land--word hr-land--sky">keep going</div>
+          <div class="hr-land hr-land--letter hr-land--ask">
+            <span>Question</span>
+            <b>How did you know it was time?</b>
+          </div>
+        </div>
+      }
       <div class="hr__bodies" #layer aria-hidden="true"></div>
       @if (variant() === 'heap') {
         <div class="hr__top">
@@ -166,6 +185,7 @@ export class HeroRainComponent implements AfterViewInit, OnDestroy {
     typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   private engine: Matter.Engine | null = null;
+  private landCtx: gsap.Context | null = null;
   private items: RainItem[] = [];
   private walls: Matter.Body[] = [];
   private cardOf = new WeakMap<HTMLElement, HeroCard>();
@@ -192,6 +212,9 @@ export class HeroRainComponent implements AfterViewInit, OnDestroy {
   private trickle: ReturnType<typeof setInterval> | undefined;
   private timers: ReturnType<typeof setTimeout>[] = [];
   private cleanups: Array<() => void> = [];
+  /** True while the heap is being fast-forwarded onto the floor, so those cards do not play a landing. */
+  private settling = false;
+  private landed = new WeakSet<Matter.Body>();
 
   constructor() {
     this.room.pinned$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((item) => {
@@ -242,6 +265,7 @@ export class HeroRainComponent implements AfterViewInit, OnDestroy {
     clearInterval(this.trickle);
     this.timers.forEach(clearTimeout);
     this.cleanups.forEach((fn) => fn());
+    this.landCtx?.revert();
     if (this.engine) {
       Composite.clear(this.engine.world, false);
       Engine.clear(this.engine);
@@ -539,8 +563,10 @@ export class HeroRainComponent implements AfterViewInit, OnDestroy {
   /** Reduced motion: put things straight onto the heap without showing them fall. */
   private settleStill(count: number): void {
     if (!this.engine) return;
+    this.settling = true;
     for (let i = 0; i < count; i++) this.drop(this.nextCard(), false, -100 - i * 60);
     for (let i = 0; i < 900; i++) Engine.update(this.engine, STEP_MS);
+    this.settling = false;
     this.render(0);
   }
 
@@ -552,7 +578,8 @@ export class HeroRainComponent implements AfterViewInit, OnDestroy {
     const field = this.field().nativeElement;
     const perRow = Math.max(2, Math.floor(field.clientWidth / 175));
     // They start stacked just above the floor, so they only have a short way to settle.
-    for (let i = 0; i < need; i++) this.drop(this.nextCard(), false, field.clientHeight - 70 - Math.floor(i / perRow) * 100 - rand(0, 24), i);
+    const floor = field.clientHeight - 70 - this.floorLift();
+    for (let i = 0; i < need; i++) this.drop(this.nextCard(), false, floor - Math.floor(i / perRow) * 100 - rand(0, 24), i);
     this.settle();
   }
 
@@ -570,10 +597,12 @@ export class HeroRainComponent implements AfterViewInit, OnDestroy {
   /** Runs the physics ahead until everything is asleep on the floor, so the heap appears already at rest. */
   private settle(): void {
     if (!this.engine) return;
+    this.settling = true;
     for (let i = 0; i < 2400; i++) {
       Engine.update(this.engine, STEP_MS);
       if (i % 20 === 19 && this.items.every((it) => it.body.isSleeping)) break;
     }
+    this.settling = false;
     this.render(0);
   }
 
@@ -582,6 +611,7 @@ export class HeroRainComponent implements AfterViewInit, OnDestroy {
     if (this.seen) return;
     this.seen = true;
     if (this.variant() !== 'heap' || this.reducedMotion) return;
+    this.playLanding();
     this.burst(Math.max(4, Math.round(this.maxBodies * 0.22)), 250);
   }
 
@@ -619,9 +649,10 @@ export class HeroRainComponent implements AfterViewInit, OnDestroy {
     const w = el.clientWidth;
     const h = el.clientHeight;
     this.stageH = h;
+    const lift = this.floorLift();
     const opts = { isStatic: true, friction: 0.7 };
     this.walls = [
-      Bodies.rectangle(w / 2, h + 60, w * 3, 120, opts),
+      Bodies.rectangle(w / 2, h - lift + 60, w * 3, 120, opts),
       Bodies.rectangle(-60, h / 2, 120, h * 6, opts),
       Bodies.rectangle(w + 60, h / 2, 120, h * 6, opts),
       ...this.solidBodies(el),
@@ -663,8 +694,53 @@ export class HeroRainComponent implements AfterViewInit, OnDestroy {
 
   /** Sleeping bodies would hang in the air once what held them up is gone, so wake everything. */
   private wakeAll(): void {
-    for (const { body } of this.items) Sleeping.set(body, false);
+    for (const { body } of this.items) {
+      this.landed.delete(body);
+      Sleeping.set(body, false);
+    }
   }
+
+  /** Heap cards rest on a paper shelf; the hero rain still lands on the bottom edge of its stage. */
+  private floorLift(): number {
+    return this.variant() === 'heap' ? GROUND_LIFT : 0;
+  }
+
+  /** The caught row drops in with the same fall as the pile, then presses flat where it lands. */
+  private playLanding(): void {
+    const root = this.field().nativeElement.querySelector('.hr__land');
+    if (!root) return;
+    const bits = root.querySelectorAll<HTMLElement>('.hr-land');
+    this.landCtx?.revert();
+    this.landCtx = gsap.context(() => {
+      bits.forEach((el, i) => {
+        const rot = [-12, 8, -6, 11, -7, 5][i] ?? 0;
+        const drop = 0.2 + i * 0.11;
+        gsap.fromTo(
+          el,
+          { y: -140, opacity: 0, rotation: rot * 0.35 },
+          { y: 0, opacity: 1, rotation: rot, duration: 0.78, delay: drop, ease: 'power2.in' },
+        );
+        gsap.fromTo(
+          el,
+          { scaleX: 1.06, scaleY: 0.84 },
+          { scaleX: 1, scaleY: 1, duration: 0.34, delay: drop + 0.78, ease: 'back.out(2.4)', transformOrigin: '50% 100%' },
+        );
+      });
+    }, root);
+  }
+
+  /** A card that actually falls into view presses into the shelf, then settles. Prefill skips this. */
+  private onLand = (item: RainItem): void => {
+    if (this.settling || this.reducedMotion || this.landed.has(item.body)) return;
+    this.landed.add(item.body);
+    const face = item.node.querySelector('.hr-in');
+    if (!face) return;
+    gsap.fromTo(
+      face,
+      { scaleX: 1.05, scaleY: 0.88 },
+      { scaleX: 1, scaleY: 1, duration: 0.32, ease: 'back.out(2.2)', transformOrigin: '50% 100%', overwrite: 'auto', onComplete: () => gsap.set(face, { clearProps: 'transform' }) },
+    );
+  };
 
   /** Where a new thing appears. In the hero it alternates left and right of the seals so both sides fill evenly. */
   private spawnX(nodeW: number, w: number): number {
@@ -723,6 +799,7 @@ export class HeroRainComponent implements AfterViewInit, OnDestroy {
     else if (thrown) Body.setVelocity(body, { x: rand(-1.5, 1.5), y: rand(9, 13) });
     Composite.add(this.engine.world, body);
     const item: RainItem = { node, body, card, w: nodeW, h: nodeH };
+    Events.on(body, 'sleepStart', () => this.onLand(item));
     this.items.push(item);
     this.cardOf.set(node, card);
 
@@ -735,6 +812,9 @@ export class HeroRainComponent implements AfterViewInit, OnDestroy {
   private retire(item: RainItem, popped = false): void {
     if (!this.engine) return;
     this.items = this.items.filter((i) => i !== item);
+    Events.off(item.body, 'sleepStart');
+    const face = item.node.querySelector('.hr-in');
+    if (face) gsap.killTweensOf(face);
     Composite.remove(this.engine.world, item.body);
     item.node.classList.add(popped ? 'is-popped' : 'is-leaving');
     this.timers.push(setTimeout(() => item.node.remove(), 420));

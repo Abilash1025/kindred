@@ -1,5 +1,11 @@
 import { Controller, Get } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  KindnessMessageStatus,
+  LetterStatus,
+  LetterVisibility,
+  ModerationStatus,
+} from '@prisma/client';
 import { COUNTRIES } from './common/constants/countries.js';
 import { PrismaService } from './prisma/prisma.service.js';
 
@@ -18,6 +24,32 @@ export class AppController {
       database: 'connected',
       timestamp: new Date().toISOString(),
     };
+  }
+
+  @Get('given')
+  @ApiOperation({ summary: 'How many letters, kindness notes, and questions are already on Kindout' })
+  async given() {
+    const [letters, kindness, questions] = await Promise.all([
+      this.prisma.letter.count({
+        where: {
+          visibility: LetterVisibility.PUBLIC,
+          status: LetterStatus.PUBLISHED,
+          moderationStatus: ModerationStatus.APPROVED,
+          deletedAt: null,
+        },
+      }),
+      this.prisma.kindnessMessage.count({
+        where: {
+          status: { in: [KindnessMessageStatus.DELIVERED, KindnessMessageStatus.APPRECIATED] },
+          moderationStatus: ModerationStatus.APPROVED,
+          deletedAt: null,
+        },
+      }),
+      this.prisma.perspectiveQuestion.count({
+        where: { moderationStatus: ModerationStatus.APPROVED, deletedAt: null },
+      }),
+    ]);
+    return { letters, kindness, questions };
   }
 
   @Get('meta')

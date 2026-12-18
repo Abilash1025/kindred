@@ -17,7 +17,7 @@ function extractCookieValue(setCookieHeader: string[] | undefined, name: string)
   return null;
 }
 
-describe('Kindred API Integration (e2e)', () => {
+describe('Kindout API Integration (e2e)', () => {
   let app: INestApplication<App>;
   let prisma: PrismaService;
 
@@ -126,7 +126,7 @@ describe('Kindred API Integration (e2e)', () => {
     await request(server).get('/api/letters').query({ cursor: 'not-a-uuid' }).expect(400);
   });
 
-  it('rejects cookie-authenticated state mutation when X-Kindred-Csrf header is missing', async () => {
+  it('rejects cookie-authenticated state mutation when X-Kindout-Csrf header is missing', async () => {
     const userA = await createAnonymousAgent();
 
     await userA.agent
@@ -145,7 +145,7 @@ describe('Kindred API Integration (e2e)', () => {
 
     const letterRes = await userA.agent
       .post('/api/letters')
-      .set('X-Kindred-Csrf', userA.csrf)
+      .set('X-Kindout-Csrf', userA.csrf)
       .send({
         title: 'Recovery continuity check',
         content: 'Writing a letter so we can confirm our anonymous mailbox persists after recovery.',
@@ -157,14 +157,14 @@ describe('Kindred API Integration (e2e)', () => {
 
     const codeRes = await userA.agent
       .post('/api/session/recovery-code')
-      .set('X-Kindred-Csrf', userA.csrf)
+      .set('X-Kindout-Csrf', userA.csrf)
       .expect(201);
     expect(codeRes.body.recoveryCode).toMatch(/^KND-/);
 
     const freshBrowser = await createAnonymousAgent();
     const recoverRes = await freshBrowser.agent
       .post('/api/session/recover')
-      .set('X-Kindred-Csrf', freshBrowser.csrf)
+      .set('X-Kindout-Csrf', freshBrowser.csrf)
       .send({ recoveryCode: codeRes.body.recoveryCode })
       .expect(200);
 
@@ -181,7 +181,7 @@ describe('Kindred API Integration (e2e)', () => {
     const anotherBrowser = await createAnonymousAgent();
     await anotherBrowser.agent
       .post('/api/session/recover')
-      .set('X-Kindred-Csrf', anotherBrowser.csrf)
+      .set('X-Kindout-Csrf', anotherBrowser.csrf)
       .send({ recoveryCode: codeRes.body.recoveryCode })
       .expect(401);
   });
@@ -193,7 +193,7 @@ describe('Kindred API Integration (e2e)', () => {
 
     const createRes = await author.agent
       .post('/api/letters')
-      .set('X-Kindred-Csrf', author.csrf)
+      .set('X-Kindout-Csrf', author.csrf)
       .send({
         title: 'Quiet Private Letter Alpha',
         content:
@@ -214,7 +214,7 @@ describe('Kindred API Integration (e2e)', () => {
     // Author cannot receive their own letter from the queue
     const selfReceive = await author.agent
       .post('/api/letters/receive')
-      .set('X-Kindred-Csrf', author.csrf)
+      .set('X-Kindout-Csrf', author.csrf)
       .send({ category: 'HEALING', countryPreference: 'JP', waitIfEmpty: false })
       .expect(201);
     if (selfReceive.body.matched) {
@@ -224,7 +224,7 @@ describe('Kindred API Integration (e2e)', () => {
     // Recipient claims the waiting HEALING letter
     const receiveRes = await recipient.agent
       .post('/api/letters/receive')
-      .set('X-Kindred-Csrf', recipient.csrf)
+      .set('X-Kindout-Csrf', recipient.csrf)
       .send({ category: 'HEALING', countryPreference: 'JP', waitIfEmpty: false })
       .expect(201);
     expect(receiveRes.body.matched).toBe(true);
@@ -235,7 +235,7 @@ describe('Kindred API Integration (e2e)', () => {
 
     const replyRes = await recipient.agent
       .post(`/api/letters/${letterId}/replies`)
-      .set('X-Kindred-Csrf', recipient.csrf)
+      .set('X-Kindout-Csrf', recipient.csrf)
       .send({
         content: 'Thank you for sending this across the world. Your words arrived safely.',
       })
@@ -245,7 +245,7 @@ describe('Kindred API Integration (e2e)', () => {
     // Mutual-consent conversation gate on author's letter
     const inviteRes = await author.agent
       .post('/api/conversations/request')
-      .set('X-Kindred-Csrf', author.csrf)
+      .set('X-Kindout-Csrf', author.csrf)
       .send({
         sourceType: 'LETTER',
         sourcePublicId: letterId,
@@ -258,14 +258,14 @@ describe('Kindred API Integration (e2e)', () => {
     // Cannot message before recipient consents
     await author.agent
       .post(`/api/conversations/${convId}/messages`)
-      .set('X-Kindred-Csrf', author.csrf)
+      .set('X-Kindout-Csrf', author.csrf)
       .send({ content: 'Attempting to chat before mutual consent' })
       .expect(403);
 
     // Recipient accepts
     const acceptRes = await recipient.agent
       .post(`/api/conversations/${convId}/respond`)
-      .set('X-Kindred-Csrf', recipient.csrf)
+      .set('X-Kindout-Csrf', recipient.csrf)
       .send({ accept: true })
       .expect(201);
     expect(acceptRes.body.status).toBe('ACTIVE');
@@ -273,7 +273,7 @@ describe('Kindred API Integration (e2e)', () => {
     // Now messages succeed
     const msgRes = await recipient.agent
       .post(`/api/conversations/${convId}/messages`)
-      .set('X-Kindred-Csrf', recipient.csrf)
+      .set('X-Kindout-Csrf', recipient.csrf)
       .send({ content: 'Glad we opened this space to talk anonymously.' })
       .expect(201);
     expect(msgRes.body.content).toContain('Glad we opened');
@@ -285,7 +285,7 @@ describe('Kindred API Integration (e2e)', () => {
 
     const reqRes = await requester.agent
       .post('/api/kindness/requests')
-      .set('X-Kindred-Csrf', requester.csrf)
+      .set('X-Kindout-Csrf', requester.csrf)
       .send({
         category: 'ACHIEVEMENT',
         promptNote: 'Finished a long project and could use a warm word.',
@@ -307,7 +307,7 @@ describe('Kindred API Integration (e2e)', () => {
     // Target this request so older open requests in a shared database can't take the note.
     const giveRes = await giver.agent
       .post('/api/kindness/messages')
-      .set('X-Kindred-Csrf', giver.csrf)
+      .set('X-Kindout-Csrf', giver.csrf)
       .send({
         category: 'ACHIEVEMENT',
         content: 'Well done for seeing your hard effort all the way through today.',
@@ -321,7 +321,7 @@ describe('Kindred API Integration (e2e)', () => {
 
     const appRes = await requester.agent
       .post(`/api/kindness/messages/${giveRes.body.publicId}/appreciate`)
-      .set('X-Kindred-Csrf', requester.csrf)
+      .set('X-Kindout-Csrf', requester.csrf)
       .send({ appreciationType: 'MADE_ME_SMILE' })
       .expect(201);
     expect(appRes.body.appreciationType).toBe('MADE_ME_SMILE');
@@ -333,7 +333,7 @@ describe('Kindred API Integration (e2e)', () => {
 
     const qRes = await asker.agent
       .post('/api/perspectives/questions')
-      .set('X-Kindred-Csrf', asker.csrf)
+      .set('X-Kindout-Csrf', asker.csrf)
       .send({
         title: 'What small evening ritual helps you leave work behind?',
         context: 'Curious how different cultures mark the shift from workday to rest.',
@@ -346,7 +346,7 @@ describe('Kindred API Integration (e2e)', () => {
 
     const ansRes = await responder.agent
       .post(`/api/perspectives/questions/${qId}/answers`)
-      .set('X-Kindred-Csrf', responder.csrf)
+      .set('X-Kindout-Csrf', responder.csrf)
       .send({
         content: 'Walking for twenty minutes without headphones right after shutting my laptop.',
         authorCountry: 'DE',
@@ -356,7 +356,7 @@ describe('Kindred API Integration (e2e)', () => {
 
     await asker.agent
       .post(`/api/perspectives/answers/${ansId}/appreciate`)
-      .set('X-Kindred-Csrf', asker.csrf)
+      .set('X-Kindout-Csrf', asker.csrf)
       .send({ note: 'I will try a walk without headphones tonight.' })
       .expect(201);
 
@@ -367,7 +367,7 @@ describe('Kindred API Integration (e2e)', () => {
     // Block responder by answer UUID -> responder's answer disappears from asker's view
     await asker.agent
       .post('/api/blocks/by-content')
-      .set('X-Kindred-Csrf', asker.csrf)
+      .set('X-Kindout-Csrf', asker.csrf)
       .send({
         targetType: 'PERSPECTIVE_ANSWER',
         targetPublicId: ansId,

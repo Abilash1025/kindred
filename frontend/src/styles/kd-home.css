@@ -44,6 +44,7 @@
 /* things fade in at the top edge instead of being cut off by it */
 .hero__flow .hr__bodies,
 .heap .hr__bodies {
+  z-index: 1;
   -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 84px);
   mask-image: linear-gradient(180deg, transparent 0, #000 84px);
 }
@@ -550,7 +551,8 @@
   /* distance from the content edge to the viewport edge (also defined on .hero) */
   --pile-bleed: calc(var(--gutter) + max(0px, (100vw - var(--kd-maxw)) / 2));
   overflow-x: clip;
-  padding-top: clamp(36px, 5vw, 76px);
+  padding-top: clamp(28px, 3.5vw, 48px);
+  padding-bottom: 0;
 }
 
 .wallrow__head {
@@ -564,14 +566,107 @@
 
 .heap {
   position: relative;
+  width: min(100%, var(--kd-maxw));
   margin-top: clamp(10px, 2vw, 24px);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
   --heap-h: clamp(420px, 40vw, 540px);
   --heap-h-tall: clamp(700px, 64vw, 920px);
 }
 
 .heap .hr {
+  position: relative;
+  z-index: 2;
   min-height: var(--heap-h);
   clip-path: inset(0 0 -40px 0);
+}
+
+.heap .hr__land {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1;
+  height: 160px;
+  pointer-events: none;
+}
+
+.hr-land {
+  position: absolute;
+  bottom: 14px;
+  opacity: 0;
+  box-shadow: var(--card-shadow);
+}
+
+.hr-land--letter {
+  width: 168px;
+  padding: 10px 12px 11px;
+  border: 1px solid #efe2c9;
+  border-radius: 12px;
+  background: linear-gradient(165deg, #fffaf1, #fbf1e1);
+}
+
+.hr-land--letter span {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--burgundy);
+}
+
+.hr-land--letter b {
+  display: block;
+  margin-top: 4px;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 540;
+  line-height: 1.15;
+  color: var(--navy);
+}
+
+.hr-land--ask {
+  border-color: #d3def2;
+  background: linear-gradient(165deg, #eff4fd, #dfe8f7);
+}
+
+.hr-land--word {
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  box-shadow:
+    inset 0 -3px 0 rgba(0, 0, 0, 0.07),
+    0 12px 20px -14px color-mix(in srgb, var(--navy) 70%, transparent);
+}
+
+.hr-land--blush { background: var(--blush); color: var(--navy); }
+.hr-land--navy { background: var(--navy); color: #fff; }
+.hr-land--sky { background: #c9d8f4; color: var(--navy); }
+
+.hr-land--bubble {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: var(--blush);
+  color: var(--burgundy);
+  box-shadow:
+    inset 0 -3px 0 rgba(0, 0, 0, 0.07),
+    0 12px 20px -14px color-mix(in srgb, var(--navy) 70%, transparent);
+}
+
+.hr-land:nth-child(1) { left: 7%; bottom: 8px; z-index: 2; }
+.hr-land:nth-child(2) { left: 20%; bottom: 46px; z-index: 4; }
+.hr-land:nth-child(3) { left: 36%; bottom: 22px; z-index: 5; }
+.hr-land:nth-child(4) { left: 44%; bottom: 54px; z-index: 3; }
+.hr-land:nth-child(5) { left: 58%; bottom: 16px; z-index: 4; }
+.hr-land:nth-child(6) { left: 72%; bottom: 34px; z-index: 2; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hr-land { opacity: 1; }
 }
 
 .heap .hr__bar {
@@ -583,6 +678,7 @@
   z-index: 9;
   display: grid;
   justify-items: center;
+  margin-top: 8px;
   padding: 6px var(--gutter) 0;
 }
 
@@ -957,7 +1053,7 @@ kd-letter-journey {
   min-height: 0;
   padding: clamp(20px, 2.6vw, 38px);
   overflow-y: auto;
-  overscroll-behavior: contain;
+  overscroll-behavior: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--line) transparent;
 }
@@ -995,7 +1091,7 @@ kd-letter-journey {
   height: 100svh;
   min-height: 620px;
   margin-inline: auto;
-  padding: 96px var(--gutter) 28px;
+  padding: 76px var(--gutter) 8px;
   overflow: hidden;
 }
 
@@ -1286,8 +1382,8 @@ kd-letter-journey {
       'globe'
       'caps';
     row-gap: 6px;
-    padding-top: 84px;
-    padding-bottom: 18px;
+    padding-top: 68px;
+    padding-bottom: 8px;
   }
 
   .jr-head {
@@ -4871,9 +4967,11 @@ app-mobile-dock {
     padding: 10px 16px;
     border-radius: 0;
     border: 0;
-    border-bottom: 1px solid var(--line);
+    border-bottom: 0;
+    border-radius: 0;
     box-shadow: none;
     background: #fff;
+    transform: none;
   }
 
   /* full-screen rooms hide the dock so nothing peeks under the modal */

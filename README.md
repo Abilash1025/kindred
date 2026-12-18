@@ -1,15 +1,15 @@
-# Kindred
+# Kindout
 
 **Different lives. Shared feelings. One world.**
 
-Kindred is a signup-free global human connection platform where visitors exchange anonymous letters across borders, give and receive genuine human kindness, and ask or answer cross-cultural life questions — without followers, likes, feeds, or mandatory accounts.
+Kindout is a signup-free global human connection platform where visitors exchange anonymous letters across borders, give and receive genuine human kindness, and ask or answer cross-cultural life questions — without followers, likes, feeds, or mandatory accounts.
 
 ---
 
 ## Architecture Overview
 
 ```text
-Kindred/
+Kindout/
 ├── frontend/              # Angular 20+ standalone app, Bootstrap 5 SCSS, Lucide icons
 ├── backend/               # NestJS 12 REST + Socket.IO + Web Push API + Prisma ORM
 ├── scripts/               # Custom asset generation script (webp + png export)
@@ -30,7 +30,7 @@ Kindred/
    - Ask open questions across Culture, Education, Relationships, Lifestyle, Career, Travel, and Personal Development.
    - Grouped answers, private appreciation notes, saving moments, reporting, and mutual-consent private conversations.
 4. **Signup-Free Continuity** (`/session-recovery`)
-   - Server-managed random anonymous identities backed by `HttpOnly` `kindred_sid` cookies + `X-Kindred-Csrf` protection.
+   - Server-managed random anonymous identities backed by `HttpOnly` `kindred_sid` cookies + `X-Kindout-Csrf` protection.
    - Optional single-use recovery codes (`KND-XXXX-XXXX-XXXX-XXXX`), stored strictly as keyed HMAC-SHA256 hashes.
 5. **Three-Channel Notification System** (`/inbox`)
    - Persistent MySQL inbox (`inbox_notifications`), real-time Socket.IO events (`/ws`), and optional browser Web Push (VAPID) requested only after meaningful interaction.
@@ -50,10 +50,10 @@ Kindred/
 
 ### 1. Create the local database
 
-Ensure local MySQL/MariaDB is running, then create the `kindred` schema:
+Ensure local MySQL/MariaDB is running, then create the `kindout` schema:
 
 ```sql
-CREATE DATABASE IF NOT EXISTS kindred CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE IF NOT EXISTS kindout CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 ```
 
 ### 2. Configure backend environment

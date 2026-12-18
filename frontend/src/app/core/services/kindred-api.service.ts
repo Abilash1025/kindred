@@ -101,6 +101,13 @@ export class KindredApiService {
   }
 
   // --- Kindness ---
+  /** Letters, kindness notes, and questions already on the site. */
+  getGiven() {
+    return firstValueFrom(
+      this.http.get<{ letters: number; kindness: number; questions: number }>('/api/given'),
+    );
+  }
+
   getKindnessSummary() {
     return firstValueFrom(this.http.get<KindnessSummary>('/api/kindness/summary'));
   }

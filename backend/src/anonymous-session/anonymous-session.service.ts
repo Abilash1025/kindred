@@ -45,7 +45,7 @@ export class AnonymousSessionService {
   ) {
     this.hmacSecret =
       this.configService.get<string>('SESSION_HMAC_SECRET') ||
-      'kindred-dev-fallback-secret-change-in-production';
+      'kindout-dev-fallback-secret-change-in-production';
     this.cookieSecure = this.configService.get<string>('COOKIE_SECURE') === 'true';
   }
 
@@ -300,7 +300,7 @@ export class AnonymousSessionService {
       recoveryCode: plainCode,
       hintLastFour,
       warning:
-        'Save this code offline now. Kindred stores only a cryptographic hash and cannot show this code again. Clearing browser cookies without it will permanently lose access to your anonymous inbox and saved moments.',
+        'Save this code offline now. Kindout stores only a cryptographic hash and cannot show this code again. Clearing browser cookies without it will permanently lose access to your anonymous inbox and saved moments.',
     };
   }
 

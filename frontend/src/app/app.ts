@@ -42,7 +42,7 @@ export class App {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe(() => {
-        // Let the kindred page paint once before revealing chrome.
+        // Let the kindout page paint once before revealing chrome.
         requestAnimationFrame(() => this.booted.set(true));
       });
   }

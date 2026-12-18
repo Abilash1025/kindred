@@ -11,7 +11,7 @@ describe('App', () => {
     }).compileComponents();
   });
 
-  it('should create the Kindred shell', () => {
+  it('should create the Kindout shell', () => {
     const fixture = TestBed.createComponent(App);
     expect(fixture.componentInstance).toBeTruthy();
   });
@@ -21,7 +21,7 @@ describe('App', () => {
     fixture.detectChanges();
     const compiled = fixture.nativeElement as HTMLElement;
     const bar = compiled.querySelector('header.kd-pill');
-    expect(bar?.textContent).toContain('kindred');
+    expect(bar?.textContent).toContain('kindout');
     expect(bar?.querySelector('nav')).toBeNull();
     expect(bar?.querySelector('[aria-label^="Open your mailbox"]')).not.toBeNull();
     expect(compiled.querySelector('footer')?.textContent).toContain('Letters for anyone, anywhere.');

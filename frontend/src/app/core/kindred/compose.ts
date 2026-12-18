@@ -63,7 +63,7 @@ export function readTone(text: string): ToneReading {
   const lower = text.toLowerCase();
   const harsh = HARSH.find((w) => lower.includes(w)) ?? null;
   if (harsh) {
-    return { score: 0.12, harsh, label: `Kindred keeps things gentle — maybe soften “${harsh}”?` };
+    return { score: 0.12, harsh, label: `Kindout keeps things gentle — maybe soften “${harsh}”?` };
   }
   const words = countWords(lower);
   if (!words) return { score: 0, harsh: null, label: 'Your words will warm this up.' };

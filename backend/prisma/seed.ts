@@ -219,7 +219,7 @@ async function seedDevelopmentData(): Promise<void> {
       },
     });
 
-    console.log('Seeded Kindred development sample data cleanly.');
+    console.log('Seeded Kindout development sample data cleanly.');
   } finally {
     await prisma.$disconnect();
   }
