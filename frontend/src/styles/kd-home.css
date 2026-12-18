@@ -3269,7 +3269,6 @@ kd-letter-journey {
 }
 
 .cs .wall-box__text {
-  min-height: 132px;
   padding-bottom: 30px;
   font-size: 23px;
 }
@@ -3289,13 +3288,26 @@ kd-letter-journey {
   color: var(--burgundy);
 }
 
+.cs .wall-box__kinds {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: stretch;
+}
+
 .cs.see .wall-box__kinds {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
-.see-paper {
-  max-height: 240px;
+.cs .wall-box__text,
+.cs .see-paper {
+  box-sizing: border-box;
+  min-height: 132px;
+  height: 132px;
+  max-height: 132px;
   overflow-y: auto;
+  resize: none;
+}
+
+.see-paper {
   padding: 8px 16px 16px;
   white-space: pre-wrap;
 }
@@ -3320,15 +3332,21 @@ kd-letter-journey {
   color: var(--ink-soft);
 }
 
-@media (max-width: 560px) {
-  .cs.see .wall-box__kinds {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
 .cs .wall-kind {
   position: relative;
+  height: 100%;
+  min-height: 0;
   padding: 14px 14px 13px;
+  align-content: start;
+  grid-template-rows: auto auto minmax(0, 1fr);
+}
+
+.cs .wall-kind span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
 }
 
 .cs .wall-kind[aria-pressed='true']::after {
@@ -3382,7 +3400,49 @@ kd-letter-journey {
   }
 
   .cs .wall-box__kinds {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .cs.see .wall-box__kinds {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .cs .wall-kind {
+    padding: 10px 8px;
+    gap: 4px;
+  }
+
+  .cs .wall-kind .kd-ic {
+    font-size: 20px;
+  }
+
+  .cs .wall-kind strong {
+    font-size: 12.5px;
+    line-height: 1.2;
+  }
+
+  .cs .wall-kind span {
+    font-size: 11px;
+    line-height: 1.25;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+
+  .cs .wall-kind[aria-pressed='true']::after {
+    top: 6px;
+    right: 6px;
+    width: 16px;
+    height: 16px;
+    font-size: 10px;
+  }
+
+  .cs .wall-box__text,
+  .cs .see-paper {
+    min-height: 120px;
+    height: 120px;
+    max-height: 120px;
+    font-size: 20px;
   }
 }
 
