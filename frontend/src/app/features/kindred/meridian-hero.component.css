@@ -731,7 +731,11 @@ kd-meridian-hero :focus-visible {
   .mh-left { gap: 8px; padding-bottom: 12px; }
   .mh-intro { gap: 6px; }
   .mh-brand { font-size: 36px; }
-  .mh-left h2 { font-size: 22px; }
+  .mh-left h2 {
+    font-size: clamp(16px, 4.4vw, 20px);
+    white-space: nowrap;
+  }
+  .mh-left h2 br { display: none; }
   .mh-why { gap: 6px; }
   .mh-why li { padding: 8px; gap: 2px; }
   .mh-key { padding: 8px 10px; }
@@ -769,6 +773,15 @@ kd-meridian-hero :focus-visible {
 
   .mh-right {
     min-height: 78svh;
+  }
+
+  .mh-left h2 {
+    font-size: clamp(17px, 4.6vw, 22px);
+    white-space: nowrap;
+  }
+
+  .mh-left h2 br {
+    display: none;
   }
 
   .mh-key small {

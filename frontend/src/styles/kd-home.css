@@ -4311,7 +4311,7 @@ kd-letter-journey {
 .mm .kn .kd-give__queue,
 .mm .kn .kn-queue {
   max-width: none;
-  margin: 0 0 16px;
+  margin: 16px 0 0;
   padding: 14px 16px;
   border-radius: 22px;
 }
@@ -4346,9 +4346,9 @@ kd-letter-journey {
   }
 }
 
-/* kindness window: the moods are a tidy list of icon-left rows */
+/* kindness window: two mood cards per row */
 .mm .kn .kd-mood__tokens {
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 9px;
 }
 

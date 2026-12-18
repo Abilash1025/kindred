@@ -41,42 +41,6 @@ export const APPRECIATIONS: ReadonlyArray<{ type: KindnessAppreciationType; labe
     LucideSend,
   ],
   template: `
-    <div class="kd-give__queue kn-queue">
-      <div>
-        <p class="kd-give__queue-title">Leave a note in the queue</p>
-        <p class="kd-fine">
-          It goes to the next stranger who asks for this kind of kindness.
-          @if (queuedCount() !== null) {
-            {{ queuedCount() }} notes are already waiting.
-          }
-        </p>
-      </div>
-      <div class="kd-chips" role="group" aria-label="Kind of kindness">
-        @for (c of meta.metadata()?.kindnessCategories ?? []; track c.code) {
-          <button type="button" class="kd-chip" [attr.aria-pressed]="queueCategory() === c.code" (click)="queueCategory.set(c.code)">
-            <svg [lucideIcon]="kindIcon(c.code)" class="kd-ic" [size]="16"></svg> {{ c.label }}
-          </button>
-        }
-      </div>
-      <textarea
-        class="kd-paper-input"
-        rows="3"
-        aria-label="A note for whoever asks next"
-        [maxlength]="limits.kindnessContent.max"
-        placeholder="Whoever reads this: you are allowed to rest."
-        [ngModel]="queueText()"
-        (ngModelChange)="queueText.set($event); queueError.set(null)"
-      ></textarea>
-      @if (queueError()) {
-        <p class="kd-hint" role="alert">{{ queueError() }}</p>
-      }
-      <div class="kd-row">
-        <button type="button" class="kd-btn kd-btn--primary" [disabled]="queueSending()" (click)="sendToQueue()">
-          <svg lucideSend class="kd-ic" [size]="17"></svg> {{ queueSending() ? 'Sending…' : 'Leave it in the queue' }}
-        </button>
-      </div>
-    </div>
-
     <h3 class="room-h3 room-h3--center">What kind of kindness <em>would help today?</em></h3>
 
     @if (response(); as res) {
@@ -166,6 +130,44 @@ export const APPRECIATIONS: ReadonlyArray<{ type: KindnessAppreciationType; labe
         <button type="button" class="kd-btn kd-btn--primary kd-btn--big" [disabled]="sending()" (click)="send()">
           <svg lucideSend class="kd-ic" [size]="19"></svg> {{ sending() ? 'Sending…' : 'Ask for kindness' }}
         </button>
+      </div>
+    }
+
+    @if (!response()) {
+      <div class="kd-give__queue kn-queue">
+        <div>
+          <p class="kd-give__queue-title">Leave a note in the queue</p>
+          <p class="kd-fine">
+            It goes to the next stranger who asks for this kind of kindness.
+            @if (queuedCount() !== null) {
+              {{ queuedCount() }} notes are already waiting.
+            }
+          </p>
+        </div>
+        <div class="kd-chips" role="group" aria-label="Kind of kindness">
+          @for (c of meta.metadata()?.kindnessCategories ?? []; track c.code) {
+            <button type="button" class="kd-chip" [attr.aria-pressed]="queueCategory() === c.code" (click)="queueCategory.set(c.code)">
+              <svg [lucideIcon]="kindIcon(c.code)" class="kd-ic" [size]="16"></svg> {{ c.label }}
+            </button>
+          }
+        </div>
+        <textarea
+          class="kd-paper-input"
+          rows="3"
+          aria-label="A note for whoever asks next"
+          [maxlength]="limits.kindnessContent.max"
+          placeholder="Whoever reads this: you are allowed to rest."
+          [ngModel]="queueText()"
+          (ngModelChange)="queueText.set($event); queueError.set(null)"
+        ></textarea>
+        @if (queueError()) {
+          <p class="kd-hint" role="alert">{{ queueError() }}</p>
+        }
+        <div class="kd-row">
+          <button type="button" class="kd-btn kd-btn--primary" [disabled]="queueSending()" (click)="sendToQueue()">
+            <svg lucideSend class="kd-ic" [size]="17"></svg> {{ queueSending() ? 'Sending…' : 'Leave it in the queue' }}
+          </button>
+        </div>
       </div>
     }
   `,
