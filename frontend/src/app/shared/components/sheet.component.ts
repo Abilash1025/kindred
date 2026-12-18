@@ -139,8 +139,8 @@ export class SheetComponent implements OnDestroy {
       this.returnFocus = active instanceof HTMLElement ? active : null;
     }
     this.body().nativeElement.scrollTop = 0;
-    this.host.nativeElement.removeEventListener('wheel', this.onBackdropWheel);
-    this.host.nativeElement.addEventListener('wheel', this.onBackdropWheel, { passive: false });
+    this.host.nativeElement.removeEventListener('wheel', this.onBackdropWheel, true);
+    this.host.nativeElement.addEventListener('wheel', this.onBackdropWheel, { passive: false, capture: true });
     // Focus the dialog itself: screen readers announce it, and touch screens do not draw a focus ring on the close button.
     queueMicrotask(() => this.panel().nativeElement.focus({ preventScroll: true }));
   }
@@ -163,18 +163,40 @@ export class SheetComponent implements OnDestroy {
   private unlock(): void {
     if (!this.locked) return;
     this.locked = false;
-    this.host.nativeElement.removeEventListener('wheel', this.onBackdropWheel);
+    this.host.nativeElement.removeEventListener('wheel', this.onBackdropWheel, true);
     openSheets = Math.max(0, openSheets - 1);
     if (openSheets === 0) this.document.documentElement.classList.remove('kd-locked');
   }
 
-  /** The dimmed page behind a sheet stays scrollable. The sheet itself still scrolls its own text. */
+  /** Keep the page still while a sheet is open. Inner panels may still scroll. */
   private readonly onBackdropWheel = (event: WheelEvent): void => {
     const target = event.target;
-    if (!(target instanceof Element) || target.closest('.kd-sheet__panel')) return;
+    if (target instanceof Element) {
+      const scroller = this.scrollableAncestor(target);
+      if (scroller && this.canScroll(scroller, event.deltaY)) return;
+    }
     event.preventDefault();
-    this.document.defaultView?.scrollBy(0, event.deltaY);
   };
+
+  /** The nearest box inside this sheet that can actually scroll. */
+  private scrollableAncestor(start: Element): HTMLElement | null {
+    const stop = this.host.nativeElement;
+    let node: Element | null = start;
+    while (node && node !== stop) {
+      if (node instanceof HTMLElement && node.scrollHeight > node.clientHeight + 2) {
+        const overflow = getComputedStyle(node).overflowY;
+        if (overflow === 'auto' || overflow === 'scroll') return node;
+      }
+      node = node.parentElement;
+    }
+    return null;
+  }
+
+  private canScroll(el: HTMLElement, deltaY: number): boolean {
+    if (deltaY > 0) return el.scrollTop + el.clientHeight < el.scrollHeight - 1;
+    if (deltaY < 0) return el.scrollTop > 1;
+    return false;
+  }
 
   private trapFocus(event: KeyboardEvent): void {
     const nodes = Array.from(this.panel().nativeElement.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(

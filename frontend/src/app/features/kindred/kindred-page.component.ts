@@ -17,6 +17,7 @@ import { ActivatedRouteSnapshot, NavigationEnd, Router, RouterOutlet } from '@an
 import {
   LucideDynamicIcon,
   LucideEarth,
+  LucideEye,
   LucideFeather,
   LucideHandHeart,
   LucideHeartHandshake,
@@ -38,7 +39,9 @@ import { LetterJourneyComponent } from './letter-journey.component';
 import { LettersReadComponent } from './letters-read.component';
 import { MailboxPanelComponent } from './mailbox-panel.component';
 import { RequestSheetComponent } from './request-sheet.component';
+import { SeeSheetComponent } from './see-sheet.component';
 import { WallSectionComponent } from './wall-section.component';
+
 import { WorldPanelComponent } from './world-panel.component';
 
 /** One door per place in the mailroom. Letters and kindness are one door each; their two views are switched inside. */
@@ -119,6 +122,7 @@ const PILE_WORDS = [
     SheetComponent,
     ComposeSheetComponent,
     RequestSheetComponent,
+    SeeSheetComponent,
     MeridianHeroComponent,
     WallSectionComponent,
     LetterJourneyComponent,
@@ -130,6 +134,7 @@ const PILE_WORDS = [
     WorldPanelComponent,
     MailboxPanelComponent,
     LucideDynamicIcon,
+    LucideEye,
     LucideFeather,
     LucideHandHeart,
     LucideHeartHandshake,
@@ -161,7 +166,9 @@ export class KindredPageComponent implements AfterViewInit {
    * Detail sheets and the compose sheet open on top of the mailroom; the mailroom steps aside while they do
    * (it stays mounted, so drafts and scroll state survive) instead of stacking two dialogs.
    */
-  readonly roomShown = computed(() => this.mailroomOpen() && !this.sheetOpen() && !this.room.composeOpen());
+  readonly roomShown = computed(
+    () => this.mailroomOpen() && !this.sheetOpen() && !this.room.composeOpen() && !this.room.seeOpen(),
+  );
   /** Phones use dedicated page sections for dock tabs; desktop keeps the door sheets. */
   readonly phoneShell = signal(
     typeof window !== 'undefined' && window.matchMedia(KindredPageComponent.PHONE_QUERY).matches,

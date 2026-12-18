@@ -46,4 +46,14 @@ describe('RoomService', () => {
     room.closeCompose();
     expect(room.composeOpen()).toBeFalse();
   });
+
+  it('opens the reader and steps the composer aside', () => {
+    room.openCompose('note');
+    room.openSee();
+    expect(room.seeOpen()).toBeTrue();
+    expect(room.composeOpen()).toBeFalse();
+    room.openCompose();
+    expect(room.seeOpen()).toBeFalse();
+    expect(room.composeOpen()).toBeTrue();
+  });
 });

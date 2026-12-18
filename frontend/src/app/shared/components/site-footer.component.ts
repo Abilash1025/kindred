@@ -23,7 +23,7 @@ import { DEMO_MODE } from '../../core/demo/demo-mode';
             <a routerLink="/safety">Safety</a>
             <a routerLink="/privacy">Privacy</a>
             <a routerLink="/about">About</a>
-            <a routerLink="/session-recovery">Recovery key</a>
+            <a routerLink="/session-recovery">Keep your mailbox</a>
             <a routerLink="/saved">Saved</a>
           </nav>
           <span class="foot__postmark" aria-hidden="true">

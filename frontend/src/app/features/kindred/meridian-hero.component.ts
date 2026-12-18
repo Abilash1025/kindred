@@ -90,7 +90,7 @@ export class MeridianHeroComponent implements AfterViewInit {
     this.reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (!this.reduced) {
       this.zone.runOutsideAngular(() => {
-        this.envTimer = window.setInterval(this.spawnEnvelope, 1800);
+        this.envTimer = window.setInterval(this.spawnEnvelope, 2600);
         window.setTimeout(this.spawnEnvelope, 700);
       });
     }
@@ -229,7 +229,7 @@ export class MeridianHeroComponent implements AfterViewInit {
         { transform: `translate(${landX}px, ${slot}px) rotate(0deg) scale(0.78)`, opacity: 1, offset: 0.86 },
         { transform: `translate(${landX}px, ${slot + 12}px) scale(0.7)`, opacity: 0, offset: 1 },
       ],
-      { duration: 2800, easing: 'cubic-bezier(.45, .05, .55, .95)', fill: 'forwards' },
+      { duration: 4200, easing: 'cubic-bezier(.45, .05, .55, .95)', fill: 'forwards' },
     );
     const finish = (): void => {
       el.remove();

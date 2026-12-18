@@ -299,7 +299,10 @@ export class QuestionDetailComponent implements OnInit {
 
   /** Scrolls the sheet down to the reply form and puts the cursor in it. */
   goReply(): void {
-    this.scrollTo('qd-reply', () => this.host.nativeElement.querySelector<HTMLTextAreaElement>('#ans-content')?.focus({ preventScroll: true }));
+    this.scrollTo('qd-reply', () => {
+      const field = this.host.nativeElement.querySelector('#ans-content');
+      if (field instanceof HTMLTextAreaElement) field.focus({ preventScroll: true });
+    });
   }
 
   goPerspectives(): void {
@@ -307,8 +310,8 @@ export class QuestionDetailComponent implements OnInit {
   }
 
   private scrollTo(id: string, then?: () => void): void {
-    const target = this.host.nativeElement.querySelector<HTMLElement>('#' + id);
-    if (!target) return;
+    const target = this.host.nativeElement.querySelector('#' + id);
+    if (!(target instanceof HTMLElement)) return;
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
     if (then) setTimeout(then, reduce ? 0 : 450);

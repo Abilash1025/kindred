@@ -85,38 +85,8 @@ import { RelativeTimePipe } from '../../shared/pipes/relative-time.pipe';
       </div>
     }
 
-    <div class="kd-give__queue">
-      <div>
-        <p class="kd-give__queue-title">Or leave a note in the queue</p>
-        <p class="kd-fine">It goes to the next stranger who asks for this kind of kindness.
-          @if (summary(); as s) { {{ s.queuedMessagesCount }} notes are already waiting. }
-        </p>
-      </div>
-      <div class="kd-chips" role="group" aria-label="Kind of kindness">
-        @for (c of meta.metadata()?.kindnessCategories ?? []; track c.code) {
-          <button type="button" class="kd-chip" [attr.aria-pressed]="queueCategory() === c.code" (click)="queueCategory.set(c.code)">
-            <svg [lucideIcon]="kindIcon(c.code)" class="kd-ic" [size]="16"></svg> {{ c.label }}
-          </button>
-        }
-      </div>
-      <textarea
-        class="kd-paper-input"
-        rows="3"
-        aria-label="A note for whoever asks next"
-        [maxlength]="limits.kindnessContent.max"
-        placeholder="Whoever reads this: you are allowed to rest."
-        [ngModel]="queueText()"
-        (ngModelChange)="queueText.set($event); queueError.set(null)"
-      ></textarea>
-      @if (queueError()) {
-        <p class="kd-hint" role="alert">{{ queueError() }}</p>
-      }
-      <div class="kd-row">
-        <button type="button" class="kd-btn kd-btn--primary" [disabled]="sending()" (click)="sendToQueue()">
-          <svg lucideSend class="kd-ic" [size]="17"></svg> Leave it in the queue
-        </button>
-        <button type="button" class="kd-link" (click)="refresh()"><svg lucideRefreshCw [size]="15"></svg> Check for new requests</button>
-      </div>
+    <div class="kd-give__refresh">
+      <button type="button" class="kd-link" (click)="refresh()"><svg lucideRefreshCw [size]="15"></svg> Check for new requests</button>
     </div>
   `,
 })
@@ -134,9 +104,6 @@ export class KindnessGiveComponent implements OnInit {
   readonly text = signal('');
   readonly error = signal<string | null>(null);
   readonly sending = signal(false);
-  readonly queueCategory = signal('GENERAL_ENCOURAGEMENT');
-  readonly queueText = signal('');
-  readonly queueError = signal<string | null>(null);
 
   async ngOnInit(): Promise<void> {
     await this.meta.load().catch(() => null);
@@ -182,17 +149,6 @@ export class KindnessGiveComponent implements OnInit {
     }
   }
 
-  async sendToQueue(): Promise<void> {
-    const problem = this.check(this.queueText());
-    if (problem) {
-      this.queueError.set(problem);
-      return;
-    }
-    if (await this.give(this.queueCategory(), this.queueText().trim())) {
-      this.queueText.set('');
-    }
-  }
-
   private check(value: string): string | null {
     const tone = readTone(value);
     if (tone.harsh) return tone.label;
@@ -215,9 +171,7 @@ export class KindnessGiveComponent implements OnInit {
       });
       return true;
     } catch (err) {
-      const message = extractErrorMessage(err, 'Could not send your words.');
-      if (requestPublicId) this.error.set(message);
-      else this.queueError.set(message);
+      this.error.set(extractErrorMessage(err, 'Could not send your words.'));
       return false;
     } finally {
       this.sending.set(false);

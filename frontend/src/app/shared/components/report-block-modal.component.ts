@@ -171,10 +171,10 @@ export class ReportBlockModalComponent {
       queueMicrotask(() => {
         this.detachWheel();
         if (!open) return;
-        const backdrop = this.host.nativeElement.querySelector<HTMLElement>('.knd-modal-backdrop');
-        if (!backdrop) return;
+        const backdrop = this.host.nativeElement.querySelector('.knd-modal-backdrop');
+        if (!(backdrop instanceof HTMLElement)) return;
         this.backdrop = backdrop;
-        backdrop.addEventListener('wheel', this.onBackdropWheel, { passive: false });
+        backdrop.addEventListener('wheel', this.onBackdropWheel, { passive: false, capture: true });
       });
     });
   }
@@ -198,18 +198,20 @@ export class ReportBlockModalComponent {
     }
   }
 
-  /** Wheel on the dimmed page scrolls that page. The form still scrolls when it is taller than the screen. */
+  /** Keep the page still while this dialog is open. The form may still scroll. */
   private readonly onBackdropWheel = (event: WheelEvent): void => {
     const backdrop = this.backdrop;
-    const target = event.target;
-    if (!backdrop || !(target instanceof Element) || target.closest('.knd-modal-panel')) return;
-    if (backdrop.scrollHeight > backdrop.clientHeight + 2) return;
+    if (!backdrop) return;
+    const goingDown = event.deltaY > 0;
+    const canScroll =
+      backdrop.scrollHeight > backdrop.clientHeight + 2 &&
+      (goingDown ? backdrop.scrollTop + backdrop.clientHeight < backdrop.scrollHeight - 1 : backdrop.scrollTop > 1);
+    if (canScroll) return;
     event.preventDefault();
-    this.document.defaultView?.scrollBy(0, event.deltaY);
   };
 
   private detachWheel(): void {
-    this.backdrop?.removeEventListener('wheel', this.onBackdropWheel);
+    this.backdrop?.removeEventListener('wheel', this.onBackdropWheel, true);
     this.backdrop = null;
   }
 

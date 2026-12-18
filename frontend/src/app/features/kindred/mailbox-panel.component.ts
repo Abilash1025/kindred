@@ -48,16 +48,16 @@ interface SavedPreview {
           <span class="room-key__icon"><svg lucideKeyRound class="kd-ic" [size]="24"></svg></span>
           <div>
             @if (hasKey()) {
-              <p class="room-key__title">Your recovery key is set.</p>
+              <p class="room-key__title">Your mailbox is saved.</p>
               <p class="room-key__text">
                 It ends in <b>{{ keyHint() }}</b>. Use it to open this mailbox on another device — or make a new one.
               </p>
             } @else {
               <p class="room-key__title">It all lives on this device.</p>
-              <p class="room-key__text">No inbox to log into. Keep a recovery key to open it somewhere else.</p>
+              <p class="room-key__text">No inbox to log into. Keep your mailbox to open it somewhere else.</p>
             }
             <a class="kd-link" routerLink="/session-recovery">
-              <svg lucideArrowRight [size]="15"></svg> {{ hasKey() ? 'Manage my recovery key' : 'Get my recovery key' }}
+              <svg lucideArrowRight [size]="15"></svg> {{ hasKey() ? 'Manage my mailbox' : 'Keep your mailbox' }}
             </a>
           </div>
         </div>

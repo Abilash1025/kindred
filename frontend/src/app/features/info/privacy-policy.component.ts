@@ -40,11 +40,11 @@ import { LucideArchive, LucideBell, LucideCookie, LucideEyeOff, LucideKeyRound, 
         </section>
         <section class="info-card">
           <span class="info-card__icon"><svg lucideKeyRound class="kd-ic" [size]="22"></svg></span>
-          <h2 class="info-card__title">Recovery keys</h2>
+          <h2 class="info-card__title">Keep your mailbox</h2>
           <p class="info-card__fine">
-            Without an email, clearing your browser data can cut you off from your mailbox. A recovery key brings it back.
-            We store only its fingerprint; the key is shown to you once and works once.
-            <a routerLink="/session-recovery">How the recovery key works</a>.
+            Without an email, clearing your browser data can cut you off from your mailbox. Keep your mailbox is how you bring it back.
+            We store only its fingerprint; the code is shown to you once and works once.
+            <a routerLink="/session-recovery">How Keep your mailbox works</a>.
           </p>
         </section>
         <section class="info-card">
@@ -52,7 +52,7 @@ import { LucideArchive, LucideBell, LucideCookie, LucideEyeOff, LucideKeyRound, 
           <h2 class="info-card__title">Alerts are your choice</h2>
           <p class="info-card__fine">
             Browser notifications are off until you turn them on, and are only offered after something meaningful, such as
-            sending a letter. Turn them off any time from your browser or the recovery key page.
+            sending a letter. Turn them off any time from your browser or the Keep your mailbox page.
           </p>
         </section>
         <section class="info-card info-card--wide">

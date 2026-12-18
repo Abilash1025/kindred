@@ -57,13 +57,13 @@ const STEPS: readonly string[] = ['Make a key', 'Keep it where only you look', '
     <div class="info rk">
       <header class="rk-head">
         <p class="info__eyebrow">No email. No password.</p>
-        <h1 class="info__title">Your <em>recovery key</em></h1>
+        <h1 class="info__title">Keep your <em>mailbox</em></h1>
         <p class="rk-head__lede">
           Your mailbox lives in this browser. A key is how you take it to another device, or get it back.
         </p>
       </header>
 
-      <section class="rk-card" [attr.data-mode]="mode()" aria-label="Recovery key">
+      <section class="rk-card" [attr.data-mode]="mode()" aria-label="Keep your mailbox">
         <div class="rk-card__top">
           <div class="rk-switch" role="tablist" aria-label="What would you like to do?">
             <span class="rk-switch__thumb" aria-hidden="true"></span>
@@ -318,7 +318,7 @@ export class SessionRecoveryComponent implements OnInit {
     } catch (err) {
       this.toast.show({
         tone: 'danger',
-        title: 'Could not make a recovery key',
+        title: 'Could not keep your mailbox',
         message: extractErrorMessage(err),
       });
     } finally {

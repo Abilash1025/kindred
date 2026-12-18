@@ -8,7 +8,7 @@ import {
   LucideSailboat,
   LucideSend,
 } from '@lucide/angular';
-import { LIMITS } from '../../core/kindred/compose';
+import { LIMITS, readTone } from '../../core/kindred/compose';
 import { KINDNESS_HINTS, KINDNESS_ICONS, iconFor } from '../../core/kindred/icons';
 import { RoomService } from '../../core/kindred/room.service';
 import { requestItem } from '../../core/kindred/wall';
@@ -41,6 +41,42 @@ export const APPRECIATIONS: ReadonlyArray<{ type: KindnessAppreciationType; labe
     LucideSend,
   ],
   template: `
+    <div class="kd-give__queue kn-queue">
+      <div>
+        <p class="kd-give__queue-title">Leave a note in the queue</p>
+        <p class="kd-fine">
+          It goes to the next stranger who asks for this kind of kindness.
+          @if (queuedCount() !== null) {
+            {{ queuedCount() }} notes are already waiting.
+          }
+        </p>
+      </div>
+      <div class="kd-chips" role="group" aria-label="Kind of kindness">
+        @for (c of meta.metadata()?.kindnessCategories ?? []; track c.code) {
+          <button type="button" class="kd-chip" [attr.aria-pressed]="queueCategory() === c.code" (click)="queueCategory.set(c.code)">
+            <svg [lucideIcon]="kindIcon(c.code)" class="kd-ic" [size]="16"></svg> {{ c.label }}
+          </button>
+        }
+      </div>
+      <textarea
+        class="kd-paper-input"
+        rows="3"
+        aria-label="A note for whoever asks next"
+        [maxlength]="limits.kindnessContent.max"
+        placeholder="Whoever reads this: you are allowed to rest."
+        [ngModel]="queueText()"
+        (ngModelChange)="queueText.set($event); queueError.set(null)"
+      ></textarea>
+      @if (queueError()) {
+        <p class="kd-hint" role="alert">{{ queueError() }}</p>
+      }
+      <div class="kd-row">
+        <button type="button" class="kd-btn kd-btn--primary" [disabled]="queueSending()" (click)="sendToQueue()">
+          <svg lucideSend class="kd-ic" [size]="17"></svg> {{ queueSending() ? 'Sending…' : 'Leave it in the queue' }}
+        </button>
+      </div>
+    </div>
+
     <h3 class="room-h3 room-h3--center">What kind of kindness <em>would help today?</em></h3>
 
     @if (response(); as res) {
@@ -109,8 +145,9 @@ export const APPRECIATIONS: ReadonlyArray<{ type: KindnessAppreciationType; labe
     } @else {
       <div class="kd-mood__more">
         <p class="kd-mood__picked">
-          <svg [lucideIcon]="kindIcon(category()!)" class="kd-ic" [size]="28"></svg> {{ meta.kindnessCategoryLabel(category()!) }}
-          <button type="button" class="kd-link" (click)="category.set(null)">change</button>
+          <svg [lucideIcon]="kindIcon(category()!)" class="kd-ic" [size]="28"></svg>
+          <span>{{ meta.kindnessCategoryLabel(category()!) }}</span>
+          <button type="button" class="kd-btn kd-btn--soft kd-mood__change" (click)="category.set(null)">Change</button>
         </p>
         <label class="kd-label" for="ask-note">Anything you’d like them to know? <small>(optional)</small></label>
         <textarea
@@ -151,9 +188,20 @@ export class KindnessAskComponent implements OnInit {
   readonly appreciating = signal(false);
   readonly saved = signal(false);
   readonly safetyOpen = signal(false);
+  readonly queueCategory = signal('GENERAL_ENCOURAGEMENT');
+  readonly queueText = signal('');
+  readonly queueError = signal<string | null>(null);
+  readonly queueSending = signal(false);
+  readonly queuedCount = signal<number | null>(null);
 
   async ngOnInit(): Promise<void> {
     await this.meta.load().catch(() => null);
+    try {
+      const summary = await this.api.getKindnessSummary();
+      this.queuedCount.set(summary.queuedMessagesCount);
+    } catch {
+      this.queuedCount.set(null);
+    }
   }
 
   kindIcon(code: string) {
@@ -186,6 +234,42 @@ export class KindnessAskComponent implements OnInit {
       this.error.set(extractErrorMessage(err, 'Could not send your request.'));
     } finally {
       this.sending.set(false);
+    }
+  }
+
+  async sendToQueue(): Promise<void> {
+    const tone = readTone(this.queueText());
+    if (tone.harsh) {
+      this.queueError.set(tone.label);
+      return;
+    }
+    if (this.queueText().trim().length < LIMITS.kindnessContent.min) {
+      this.queueError.set('A few more words — at least 10 characters.');
+      return;
+    }
+    this.queueSending.set(true);
+    this.queueError.set(null);
+    try {
+      const res = await this.api.giveKindness({
+        category: this.queueCategory(),
+        content: this.queueText().trim(),
+      });
+      this.push.offerAfterInteraction();
+      this.queueText.set('');
+      this.queuedCount.update((n) => (n === null ? 1 : n + 1));
+      this.toast.show({
+        tone: res.heldForReview ? 'warning' : 'success',
+        title: res.heldForReview
+          ? 'Held for a gentle check'
+          : res.deliveredImmediately
+            ? 'Delivered — it just landed'
+            : 'Waiting in the queue for the next person',
+        message: 'They’ll never know who you are.',
+      });
+    } catch (err) {
+      this.queueError.set(extractErrorMessage(err, 'Could not send your words.'));
+    } finally {
+      this.queueSending.set(false);
     }
   }
 

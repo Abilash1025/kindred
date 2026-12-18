@@ -20,8 +20,8 @@
           <button type="button" class="kd-btn kd-btn--primary" (click)="room.openCompose('note')">
             <svg lucideFeather class="kd-ic" [size]="19"></svg> Leave one
           </button>
-          <button type="button" class="kd-btn kd-btn--ghost" (click)="openById('kindness')">
-            <svg lucideHandHeart class="kd-ic" [size]="19"></svg> Ask for one
+          <button type="button" class="kd-btn kd-btn--ghost" (click)="room.openSee()">
+            <svg lucideEye class="kd-ic" [size]="19"></svg> See one
           </button>
         </div>
       </kd-floating-notes>
@@ -30,6 +30,7 @@
 </main>
 
 <kd-compose-sheet />
+<kd-see-sheet />
 <kd-request-sheet />
 
 <ng-template #roomBody>

@@ -61,22 +61,24 @@ export class EnvelopeSurpriseComponent implements OnDestroy {
         this.detachWheel();
         if (!open) return;
         this.card()?.nativeElement.focus({ preventScroll: true });
-        const reveal = this.host.nativeElement.querySelector<HTMLElement>('.hr-reveal');
-        if (!reveal) return;
+        const reveal = this.host.nativeElement.querySelector('.hr-reveal');
+        if (!(reveal instanceof HTMLElement)) return;
         this.reveal = reveal;
-        reveal.addEventListener('wheel', this.onBackdropWheel, { passive: false });
+        reveal.addEventListener('wheel', this.onBackdropWheel, { passive: false, capture: true });
       });
     });
   }
 
-  /** Wheel on the dimmed page scrolls that page. Wheel on the letter scrolls the letter when it is taller than the screen. */
+  /** Keep the page still while the letter is open. The letter itself may still scroll. */
   private readonly onBackdropWheel = (event: WheelEvent): void => {
     const reveal = this.reveal;
-    const target = event.target;
-    if (!reveal || !(target instanceof Element) || target.closest('.hr-reveal__card')) return;
-    if (reveal.scrollHeight > reveal.clientHeight + 2) return;
+    if (!reveal) return;
+    const goingDown = event.deltaY > 0;
+    const canScroll =
+      reveal.scrollHeight > reveal.clientHeight + 2 &&
+      (goingDown ? reveal.scrollTop + reveal.clientHeight < reveal.scrollHeight - 1 : reveal.scrollTop > 1);
+    if (canScroll) return;
     event.preventDefault();
-    this.document.defaultView?.scrollBy(0, event.deltaY);
   };
 
   ngOnDestroy(): void {
@@ -84,7 +86,7 @@ export class EnvelopeSurpriseComponent implements OnDestroy {
   }
 
   private detachWheel(): void {
-    this.reveal?.removeEventListener('wheel', this.onBackdropWheel);
+    this.reveal?.removeEventListener('wheel', this.onBackdropWheel, true);
     this.reveal = null;
   }
 

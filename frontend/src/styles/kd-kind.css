@@ -20,7 +20,7 @@
 }
 
 html.kd-locked {
-  overflow: auto;
+  overflow: hidden;
 }
 
 body {
@@ -1036,8 +1036,9 @@ body {
 
 .kd-mood__picked {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 10px 12px;
   margin-bottom: 14px;
   font-family: var(--font-display);
   font-size: 26px;
@@ -1045,6 +1046,15 @@ body {
 
 .kd-mood__picked .kd-ic {
   color: var(--accent);
+}
+
+.kd-mood__change {
+  margin-left: auto;
+  height: 36px;
+  padding: 0 14px;
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 650;
 }
 
 .kd-mood__sent {

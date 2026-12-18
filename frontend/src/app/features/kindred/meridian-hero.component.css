@@ -170,6 +170,7 @@ kd-meridian-hero {
   width: 100%;
   gap: 12px;
   margin-top: auto;
+  margin-bottom: 22px;
 }
 
 .mh-given {
@@ -177,7 +178,7 @@ kd-meridian-hero {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
   width: min(100%, 430px);
-  margin: auto 0 0;
+  margin: auto 0 28px;
   padding: 0;
   list-style: none;
 }
@@ -193,10 +194,9 @@ kd-meridian-hero {
   column-gap: 8px;
   align-items: center;
   min-width: 0;
-  padding: 8px 10px;
-  border-radius: 14px;
-  background: #fff;
-  border: 1px solid var(--line);
+  padding: 0;
+  background: none;
+  border: 0;
 }
 
 .mh-given span {
@@ -376,10 +376,10 @@ kd-meridian-hero {
   box-shadow: 0 12px 32px rgba(31, 42, 68, 0.06);
   color: inherit;
   text-decoration: none;
-  transition: border-color 0.3s, transform 0.3s var(--ease, ease);
+  transition: transform 0.3s var(--ease, ease);
 }
 
-.mh-key:hover { border-color: var(--burgundy); transform: translateY(-2px); }
+.mh-key:hover { transform: translateY(-2px); }
 
 .mh-key__ic {
   display: grid;
@@ -428,7 +428,7 @@ kd-meridian-hero {
   display: flex;
   align-items: center;
   gap: 14px;
-  margin: 4px 0 0;
+  margin: 0;
   color: var(--burgundy);
   font-size: 13px;
   font-weight: 650;
@@ -835,7 +835,7 @@ kd-meridian-hero :focus-visible {
 @keyframes mhr-halo { 50% { transform: translate(-50%, -50%) scale(1.15); opacity: 0.6; } }
 .mhr-mail {
   position: absolute; left: 50%; top: 56%; width: clamp(96px, 28%, 140px); z-index: 3;
-  transform: translate(-50%, -50%); animation: mhr-bob 5s ease-in-out infinite;
+  transform: translate(-50%, -50%); animation: mhr-bob 8s ease-in-out infinite;
 }
 @keyframes mhr-bob { 50% { transform: translate(-50%, -54%); } }
 .mhr-mail svg { display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 18px 22px rgba(20, 0, 10, 0.4)); }
@@ -879,8 +879,8 @@ kd-meridian-hero :focus-visible {
   width: calc(100% + 24px); margin: 0 -12px; display: grid; gap: 8px; overflow: hidden;
   mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
 }
-.mhr-track { display: flex; width: max-content; animation: mhr-scroll 36s linear infinite; }
-.mhr-track--rev { animation-name: mhr-scroll-rev; animation-duration: 44s; }
+.mhr-track { display: flex; width: max-content; animation: mhr-scroll 54s linear infinite; }
+.mhr-track--rev { animation-name: mhr-scroll-rev; animation-duration: 66s; }
 @keyframes mhr-scroll { to { transform: translateX(-50%); } }
 @keyframes mhr-scroll-rev { from { transform: translateX(-50%); } to { transform: none; } }
 .mhr-ribbon:hover .mhr-track { animation-play-state: paused; }

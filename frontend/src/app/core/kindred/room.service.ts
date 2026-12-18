@@ -16,6 +16,8 @@ export class RoomService {
   readonly focusAsk = signal(false);
   readonly composeOpen = signal(false);
   readonly composeKind = signal<ComposeKind | null>(null);
+  /** The “See one” reader: one kindness, letter, or question, in the same window as Leave one. */
+  readonly seeOpen = signal(false);
 
   /** The one kindness request the visitor tapped on the wall; shown alone in its own window. */
   readonly requestOpen = signal<Pick<OpenKindnessRequestItem, 'publicId' | 'category' | 'promptNote'> | null>(null);
@@ -47,12 +49,22 @@ export class RoomService {
   }
 
   openCompose(kind: ComposeKind | null = null): void {
+    this.seeOpen.set(false);
     this.composeKind.set(kind);
     this.composeOpen.set(true);
   }
 
   closeCompose(): void {
     this.composeOpen.set(false);
+  }
+
+  openSee(): void {
+    this.composeOpen.set(false);
+    this.seeOpen.set(true);
+  }
+
+  closeSee(): void {
+    this.seeOpen.set(false);
   }
 
   openRequest(request: Pick<OpenKindnessRequestItem, 'publicId' | 'category' | 'promptNote'>): void {

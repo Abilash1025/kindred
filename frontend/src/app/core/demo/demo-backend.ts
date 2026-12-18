@@ -461,7 +461,7 @@ export class DemoBackend {
   private recover(body: Body): { session: SessionSummary; notice: string } {
     const code = text(body, 'recoveryCode').toUpperCase();
     if (!this.recoveryCode || code !== this.recoveryCode) {
-      throw new DemoFailure(400, 'That recovery key does not match. In the demo only a key made in this tab works.');
+      throw new DemoFailure(400, 'That code does not match. In the demo only a code made in this tab works.');
     }
     return { session: this.sessionSummary(), notice: 'Welcome back. Your mailbox is as you left it.' };
   }

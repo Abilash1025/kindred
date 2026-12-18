@@ -95,7 +95,7 @@ export const routes: Routes = [
       },
       {
         path: 'session-recovery',
-        title: 'Recovery key — Kindout',
+        title: 'Keep your mailbox — Kindout',
         loadComponent: () =>
           import('./features/session-recovery/session-recovery.component').then(
             (m) => m.SessionRecoveryComponent,

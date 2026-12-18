@@ -22,7 +22,7 @@ import { RelativeTimePipe } from '../../shared/pipes/relative-time.pipe';
           <h1 class="info__title">Words you chose <em>to keep.</em></h1>
           <p class="info__lede">
             Letters, questions and kind notes you saved. They are tied to your anonymous session, so only you can see
-            them. Save a recovery key to keep them across devices.
+            them. Keep your mailbox to hold them across devices.
           </p>
         </div>
       </header>

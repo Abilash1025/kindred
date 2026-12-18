@@ -70,7 +70,7 @@ import {
           <h2 class="info-card__title">Block with one tap</h2>
           <p class="info-card__fine">
             Block a stranger from any reply. They can no longer send you letters, kindness notes or replies, and they are
-            never told. You can undo it any time under Recovery key.
+            never told. You can undo it any time under Keep your mailbox.
           </p>
         </section>
         <section class="info-card">
@@ -100,7 +100,7 @@ import {
           confidential support in your country.
         </p>
         <div class="info__acts">
-          <a routerLink="/session-recovery" class="kd-btn kd-btn--primary"><svg lucideKeyRound class="kd-ic" [size]="18"></svg> Manage blocks &amp; recovery key</a>
+          <a routerLink="/session-recovery" class="kd-btn kd-btn--primary"><svg lucideKeyRound class="kd-ic" [size]="18"></svg> Manage blocks &amp; your mailbox</a>
           <a routerLink="/privacy" class="kd-btn kd-btn--ghost">Read the privacy page</a>
         </div>
       </section>
