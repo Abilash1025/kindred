@@ -1,0 +1,80 @@
+<section class="travel" aria-labelledby="travel-title">
+  <div class="intro">
+    <p class="kicker">Anonymous letters &amp; kindness</p>
+    <h1 id="travel-title">A kind word,<br />given to a <em>stranger.</em></h1>
+    <p class="copy">
+      Kindout connects you with people around the world. Write a letter, ask for encouragement or
+      hear how someone far away sees things.
+    </p>
+    <div class="actions">
+      <button class="explore" (click)="openWall.emit()">
+        Explore the wall <svg lucideArrowDown [size]="17"></svg>
+      </button>
+      <button type="button" class="surprise" (click)="surprise.emit()">
+        <svg lucideShuffle [size]="17"></svg> Surprise me
+      </button>
+      <a routerLink="/session-recovery" aria-label="Mailbox secret key"
+        ><svg lucideKeyRound [size]="18"></svg> Secret key</a
+      >
+    </div>
+    <ul class="trust">
+      <li><svg lucideCheck [size]="15"></svg>No signup</li>
+      <li><svg lucideCheck [size]="15"></svg>Anonymous</li>
+      <li><svg lucideCheck [size]="15"></svg>Moderated</li>
+    </ul>
+    @if (given(); as tally) {
+      <div class="totals" aria-label="Across Kindout">
+        <span
+          ><svg lucideMail [size]="18"></svg><b>{{ tally.letters }}</b> Letters</span
+        >
+        <span
+          ><svg lucideHandHeart [size]="18"></svg><b>{{ tally.kindness }}</b> Notes</span
+        >
+        <span
+          ><svg lucideEarth [size]="18"></svg><b>{{ tally.questions }}</b> Questions</span
+        >
+      </div>
+    }
+  </div>
+  <div
+    class="destinations"
+    #scene
+    [class.still]="stopped()"
+    role="group"
+    aria-label="Kindout activities"
+  >
+    <canvas #envelopes aria-hidden="true"></canvas>
+    @if (!reduced()) {
+      <button
+        class="heart"
+        type="button"
+        (click)="scatter()"
+        aria-label="Scatter and reassemble the paper heart"
+      ></button>
+    }
+    <div class="stops">
+      @for (stop of destinations; track stop.id; let i = $index) {
+        <button
+          type="button"
+          [class.active]="selected() === i"
+          [attr.aria-label]="
+            stop.name + (stop.id === 'mailbox' && unread() ? ', ' + unread() + ' unread' : '')
+          "
+          (pointerenter)="highlight(i)"
+          (pointerleave)="highlight(-1)"
+          (focus)="highlight(i)"
+          (blur)="highlight(-1)"
+          (click)="openRoom.emit(stop.id)"
+        >
+          <span class="label"
+            >{{ stop.name }}
+            @if (stop.id === 'mailbox' && unread()) {
+              <b>{{ unread() }}</b>
+            }
+            <svg lucideArrowRight [size]="18"></svg>
+          </span>
+        </button>
+      }
+    </div>
+  </div>
+</section>

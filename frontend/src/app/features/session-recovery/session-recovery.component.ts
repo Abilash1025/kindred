@@ -59,7 +59,7 @@ const STEPS: readonly string[] = ['Make a key', 'Keep it where only you look', '
         <p class="info__eyebrow">No email. No password.</p>
         <h1 class="info__title">Keep your <em>mailbox</em></h1>
         <p class="rk-head__lede">
-          Your mailbox lives in this browser. A key is how you take it to another device, or get it back.
+          Kindout gives you an anonymous mailbox without signup. Save your secret key privately to restore your letters, saved posts and conversations on another device. Each key works once. Creating a replacement cancels the previous key.
         </p>
       </header>
 

@@ -171,7 +171,33 @@ enum ModerationAction {
   DELETED
 }
 
+model WallReaction {
+  userId Int @map("user_id")
+  kind String @db.VarChar(12)
+  target String @db.Char(36)
+  emotion String @db.VarChar(16)
+  user AnonymousUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, kind, target])
+  @@index([kind, target])
+  @@map("wall_reactions")
+}
+
+model PollVote {
+  userId Int @map("user_id")
+  questionId Int @map("question_id")
+  choices Int
+  user AnonymousUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+  question PerspectiveQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@id([questionId, userId])
+  @@index([userId])
+  @@map("poll_votes")
+}
+
 model AnonymousUser {
+  reactions WallReaction[]
+  votes PollVote[]
   id                    Int             @id @default(autoincrement())
   publicId              String          @unique @default(uuid()) @map("public_id") @db.Char(36)
   status                UserStatus      @default(ACTIVE)
@@ -321,6 +347,8 @@ model LetterReply {
 }
 
 model PerspectiveQuestion {
+  poll Json?
+  votes PollVote[]
   id                Int                 @id @default(autoincrement())
   publicId          String              @unique @default(uuid()) @map("public_id") @db.Char(36)
   authorId          Int                 @map("author_id")

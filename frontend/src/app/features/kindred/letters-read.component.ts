@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, input, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import {
@@ -54,7 +54,7 @@ function prefersReducedMotion(): boolean {
     LucideX,
   ],
   template: `
-    <div class="room-split">
+    <div class="room-split" [hidden]="!receiveView()">
       <div class="room-copy">
         <h3 class="room-h3">A letter is <em>waiting</em> for you.</h3>
         <p>Strangers write letters without knowing who will read them. Open one — it’s yours to keep, and you can write back if they said yes.</p>
@@ -120,7 +120,7 @@ function prefersReducedMotion(): boolean {
       </div>
     </div>
 
-    <div class="read-list">
+    <div class="read-list" [hidden]="receiveView()">
       <div class="read-list__head">
         <h4 class="room-h4">Open letters from everywhere</h4>
         <form class="kd-search" role="search" (ngSubmit)="applyFilters()">
@@ -214,6 +214,7 @@ function prefersReducedMotion(): boolean {
   `,
 })
 export class LettersReadComponent implements OnInit {
+  readonly receiveView=input(false);
   private readonly api = inject(KindredApiService);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);

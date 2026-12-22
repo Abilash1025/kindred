@@ -1,3 +1,4 @@
+import { WorldDraft, QuestionFormatComponent } from './question-format.component';
 import {
   Component,
   ElementRef,
@@ -49,6 +50,7 @@ const PAGE = 12;
   selector: 'kd-world-panel',
   standalone: true,
   imports: [
+    QuestionFormatComponent,
     FormsModule,
     CountryPickerComponent,
     RelativeTimePipe,
@@ -64,16 +66,46 @@ const PAGE = 12;
     LucideX,
   ],
   template: `
-    <div class="ask">
-      <header class="ask__head">
-        <h3 class="room-h3">Ask the world. <em>Hear back from strangers.</em></h3>
-        <p class="room-world__lede">One honest question, answered by people living different lives. Tell us where you are asking from — it travels with your question.</p>
-      </header>
+    <div class="ask" [hidden]="browse()">
+      <form class="question-editor" (ngSubmit)="ask()" novalidate>
+        <div class="editor-fields">
+          <label for="ask-title" class="field-title">Your question</label>
+          <textarea id="ask-title" #askInput class="question-input" rows="2" name="question"
+            aria-label="Your question for the world" placeholder="What small thing made your day better?"
+            [maxlength]="limits.questionTitle.max" [ngModel]="question()"
+            (ngModelChange)="onType($event)"></textarea>
+          <p class="counter">{{question().length}} / {{limits.questionTitle.max}}</p>
+                      @if (question().trim()) {
+              <div class="kd-topics" role="group" aria-label="Topic">
+                @for (c of meta.metadata()?.perspectiveCategories ?? []; track c.code) {
+                  <button type="button" class="kd-topic" [attr.aria-pressed]="topic() === c.code" (click)="topic.set(c.code); topicManual.set(true)">
+                    {{ c.label }}
+                  </button>
+                }
+              </div>
+              @if (showContext()) {
+                <textarea
+                  class="kd-paper-input kd-askctx"
+                  rows="3"
+                  aria-label="A little context (optional)"
+                  placeholder="A little context helps strangers answer well (optional)…"
+                  [maxlength]="limits.questionContext.max"
+                  name="context"
+                  [ngModel]="context()"
+                  (ngModelChange)="context.set($event)"
+                ></textarea>
+              } @else {
+                <button type="button" class="kd-link kd-askctx-toggle" (click)="showContext.set(true)">
+                  <svg lucidePlus [size]="15"></svg> Add a little context
+                </button>
+              }
+            }
 
-      <form class="ask__card" (ngSubmit)="ask()" novalidate>
-        <div class="ask__fields">
+          <h3 class="field-title">How can people answer?</h3>
+          <kd-question-format [value]="answerFormat" />
+                  <div class="ask__fields">
           <div class="ask__field ask__field--from">
-            <span class="ask__step">1</span>
+
             <div>
               <p class="ask__label" id="ask-from-label">Where are you asking from?</p>
               <kd-country-picker
@@ -89,7 +121,7 @@ const PAGE = 12;
             </div>
           </div>
           <div class="ask__field">
-            <span class="ask__step">2</span>
+
             <div>
               <p class="ask__label" id="ask-to-label">Who should answer?</p>
               <kd-country-picker label="Who should answer" placeholder="Anywhere in the world" [anywhere]="true" [value]="audience()" (valueChange)="audience.set($event)" />
@@ -98,59 +130,39 @@ const PAGE = 12;
           </div>
         </div>
 
-        <div class="ask__field ask__field--q">
-          <span class="ask__step">3</span>
-          <div class="ask__q">
-            <p class="ask__label">Your question</p>
-            <div class="kd-askbar">
-              <svg lucideEarth class="kd-ic kd-askbar__icon" [size]="26"></svg>
-              <input
-                #askInput
-                class="kd-askbar__input"
-                name="question"
-                aria-label="Your question for the world"
-                placeholder="Is it normal to feel lost in your twenties?"
-                [maxlength]="limits.questionTitle.max"
-                [ngModel]="question()"
-                (ngModelChange)="onType($event)"
-              />
-              <button type="submit" class="kd-btn kd-btn--primary" [disabled]="asking()">
-                <svg lucideSend class="kd-ic" [size]="18"></svg><span class="kd-askbar__label">{{ asking() ? 'Sending…' : 'Ask' }}</span>
-              </button>
-            </div>
-            @if (question().trim()) {
-              <div class="kd-topics" role="group" aria-label="Topic">
-                @for (c of meta.metadata()?.perspectiveCategories ?? []; track c.code) {
-                  <button type="button" class="kd-topic" [attr.aria-pressed]="topic() === c.code" (click)="topic.set(c.code); topicManual.set(true)">
-                    {{ c.label }}
-                  </button>
-                }
-              </div>
-              @if (showContext()) {
-                <textarea
-                  class="kd-paper-input kd-askctx"
-                  rows="3"
-                  aria-label="A little context (optional)"
-                  placeholder="A little context helps strangers answer well (optional)…"
-                  [maxlength]="limits.questionContext.max"
-                  [ngModel]="context()"
-                  (ngModelChange)="context.set($event)"
-                ></textarea>
-              } @else {
-                <button type="button" class="kd-link kd-askctx-toggle" (click)="showContext.set(true)">
-                  <svg lucidePlus [size]="15"></svg> Add a little context
-                </button>
-              }
-            }
-            @if (askError()) {
-              <p class="kd-hint" role="alert">{{ askError() }}</p>
-            }
-          </div>
+
         </div>
+        <aside class="question-preview" aria-label="Question preview">
+          <div class="preview-sheet">
+            <span class="preview-tag">Wall preview</span>
+            <h3>{{ question().trim() || 'Your question will appear here' }}</h3>
+            @if(context().trim()) { <p>{{context()}}</p> }
+            @if(answerFormat.options; as options) {
+              <p>{{answerFormat.multiple ? 'Select all that apply' : 'Choose one'}}</p>
+              @for (option of options; track $index) {
+                <div class="preview-option"><i [class.multi]="answerFormat.multiple"></i>{{option}}</div>
+              } @empty {
+                <p>Enter your choices to see them here.</p>
+              }
+            } @else {
+              <div class="preview-option">Write a reply…</div>
+            }
+            <p class="preview-place"><svg lucideEarth [size]="15"></svg>
+              {{origin() ? 'From ' + meta.countryName(origin()) : 'Anonymous'}}
+              · {{audience() && audience()!=='ANY' ? meta.countryName(audience()) : 'Worldwide'}}
+            </p>
+          </div>
+          @if (askError()) { <p class="kd-hint" role="alert">{{ askError() }}</p> }
+          <button type="submit" class="kd-btn kd-btn--primary kd-btn--big" [disabled]="asking()">
+            <svg lucideSend class="kd-ic" [size]="18"></svg>
+            {{ asking() ? 'Sending…' : answerFormat.options ? 'Post poll' : 'Post question' }}
+          </button>
+          <p class="fine-print">Your name stays private. Questions are checked before they appear.</p>
+        </aside>
       </form>
     </div>
 
-    <div class="room-world">
+    <div class="room-world" [hidden]="!browse()">
       <div class="room-world__globe">
         @defer (on viewport; prefetch on idle) {
           <kd-world-globe [counts]="counts()" [selected]="country()" (pick)="setCountry($event)" />
@@ -307,20 +319,22 @@ export class WorldPanelComponent implements OnInit {
 
   /** Focus the ask bar when opened from /perspectives/ask. */
   readonly focusAsk = input(false);
-  private readonly askInput = viewChild.required<ElementRef<HTMLInputElement>>('askInput');
+  readonly browse=input(false);
+  private readonly askInput = viewChild.required<ElementRef<HTMLTextAreaElement>>('askInput');
 
   readonly limits = LIMITS;
-  readonly question = signal('');
-  readonly context = signal('');
-  readonly showContext = signal(false);
-  readonly topic = signal('PERSONAL_DEVELOPMENT');
-  readonly topicManual = signal(false);
+  private readonly draft=inject(WorldDraft);
+  readonly question=this.draft.question;
+  readonly context = this.draft.context;
+  readonly showContext = this.draft.showContext;
+  readonly topic = this.draft.topic;
+  readonly topicManual = this.draft.topicManual;
   readonly asking = signal(false);
   readonly askError = signal<string | null>(null);
   /** The asker's own country: required, and remembered after the first time. */
-  readonly origin = signal('');
+  readonly origin = this.draft.origin;
   /** Who should answer: a country code, or ANY. */
-  readonly audience = signal('ANY');
+  readonly audience = this.draft.audience;
   readonly originMissing = signal(false);
 
   readonly questions = signal<PerspectiveQuestionSummary[]>([]);
@@ -373,6 +387,7 @@ export class WorldPanelComponent implements OnInit {
   }
 
   onType(value: string): void {
+    value=value.replace(/[\r\n]+/g,' ');
     this.question.set(value);
     this.askError.set(null);
     if (!this.topicManual()) this.topic.set(guessTopic(value));
@@ -456,7 +471,12 @@ export class WorldPanelComponent implements OnInit {
     }
   }
 
+  readonly answerFormat = this.draft.answerFormat;
+
   async ask(): Promise<void> {
+    if (this.asking()) return;
+    const issue=this.answerFormat.validate();
+    if(issue){ this.askError.set(issue);return; }
     const raw = this.question().trim();
     const tone = readTone(raw);
     if (tone.harsh) {
@@ -479,6 +499,7 @@ export class WorldPanelComponent implements OnInit {
       const origin = this.origin();
       const audience = this.audience();
       const created = await this.api.createQuestion({
+        options:this.answerFormat.options, multiple:this.answerFormat.multiple,
         title,
         context,
         category: this.topic(),
@@ -486,6 +507,7 @@ export class WorldPanelComponent implements OnInit {
         originCountry: origin,
       });
       this.push.offerAfterInteraction();
+      this.answerFormat.reset();
       this.question.set('');
       this.context.set('');
       this.showContext.set(false);
@@ -496,6 +518,7 @@ export class WorldPanelComponent implements OnInit {
       }
       const summary: PerspectiveQuestionSummary = {
         publicId: created.publicId,
+        poll: created.poll,
         title: created.title,
         context: context ?? null,
         category: created.category,

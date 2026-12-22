@@ -15,7 +15,6 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRouteSnapshot, NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import {
-  LucideDynamicIcon,
   LucideEarth,
   LucideEye,
   LucideFeather,
@@ -31,7 +30,7 @@ import { RoomService } from '../../core/kindred/room.service';
 import { SheetComponent } from '../../shared/components/sheet.component';
 import { ComposeSheetComponent } from './compose-sheet.component';
 import { FloatingNotesComponent } from './floating-notes.component';
-import { MeridianHeroComponent } from './meridian-hero.component';
+import { TravelHeroComponent } from './travel-hero.component';
 import { KindnessAskComponent } from './kindness-ask.component';
 import { KindnessGiveComponent } from './kindness-give.component';
 import { LetterComposerComponent } from './letter-composer.component';
@@ -42,6 +41,7 @@ import { RequestSheetComponent } from './request-sheet.component';
 import { SeeSheetComponent } from './see-sheet.component';
 import { WallSectionComponent } from './wall-section.component';
 
+import { WorldDraft } from './question-format.component';
 import { WorldPanelComponent } from './world-panel.component';
 
 /** One door per place in the mailroom. Letters and kindness are one door each; their two views are switched inside. */
@@ -115,6 +115,7 @@ const PILE_WORDS = [
 
 @Component({
   selector: 'app-kindred-page',
+  providers: [WorldDraft],
   standalone: true,
   imports: [
     NgTemplateOutlet,
@@ -123,7 +124,7 @@ const PILE_WORDS = [
     ComposeSheetComponent,
     RequestSheetComponent,
     SeeSheetComponent,
-    MeridianHeroComponent,
+    TravelHeroComponent,
     WallSectionComponent,
     LetterJourneyComponent,
     FloatingNotesComponent,
@@ -133,7 +134,6 @@ const PILE_WORDS = [
     KindnessGiveComponent,
     WorldPanelComponent,
     MailboxPanelComponent,
-    LucideDynamicIcon,
     LucideEye,
     LucideFeather,
     LucideHandHeart,
@@ -153,6 +153,7 @@ export class KindredPageComponent implements AfterViewInit {
   private static readonly PHONE_QUERY = '(max-width: 560px)';
 
   readonly pileWords = PILE_WORDS;
+
 
   /** Panels mount on first visit and then stay alive so drafts survive tab switches. */
   readonly visitedTabs = signal<ReadonlySet<RoomTab>>(new Set());
@@ -192,6 +193,8 @@ export class KindredPageComponent implements AfterViewInit {
   });
   readonly here = computed(() => RAIL_ITEMS.find((item) => item.id === this.hereId()) ?? RAIL_ITEMS[0]);
   readonly letterViews = LETTER_VIEWS;
+  readonly receiving=signal(false);
+  readonly worldBrowse=signal(false);
   /** Kindness: the window that is open, and the button that leads to the other one. */
   private readonly kindnessNow = computed(() => (this.room.sub() === 'give' ? KINDNESS_VIEWS.give : KINDNESS_VIEWS.ask));
   readonly otherKindness = computed(() => (this.room.sub() === 'give' ? KINDNESS_VIEWS.ask : KINDNESS_VIEWS.give));
@@ -250,6 +253,8 @@ export class KindredPageComponent implements AfterViewInit {
 
   /** A seal on the hero: opens that door's own window. Close then simply goes Back. */
   openById(id: string): void {
+    this.receiving.set(false);
+    this.worldBrowse.set(false);
     const item = RAIL_ITEMS.find((candidate) => candidate.id === id);
     if (!item) return;
     this.backable = this.router.url.split(/[?#]/)[0] === '/';
@@ -300,7 +305,12 @@ export class KindredPageComponent implements AfterViewInit {
 
     const url = this.router.url;
     const path = url.split(/[?#]/)[0];
+    const returningToWall = this.sheetOpen() && !data.sheet && path === '/';
     this.sheetOpen.set(data.sheet);
+    if (returningToWall && this.wall()?.windowOpen()) void this.wall().reload();
+    if (!data.sheet && path !== '/') this.wall()?.windowOpen.set(false);
+    if (data.focusAsk) this.worldBrowse.set(false);
+    if (tab==='letters' && this.room.sub()==='write') this.receiving.set(false);
     if (data.sheet) {
       this.sheetLabel.set((leaf.title ?? 'Details').replace(/\s+—\s+Kindred$/, ''));
       this.sheetWide.set(leaf.data['wide'] === true);

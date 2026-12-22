@@ -37,7 +37,21 @@ export interface RecoverSessionResponse {
   notice: string;
 }
 
+export interface ReactionSummary {
+  mine: string | null;
+  emotions: string[];
+}
+
+export interface PollResult {
+  options: string[];
+  multiple: boolean;
+  voters: number;
+  selected: number[];
+  counts: number[];
+}
+
 export interface PublicLetterSummary {
+  reaction?: ReactionSummary;
   publicId: string;
   title: string;
   excerpt: string;
@@ -94,6 +108,7 @@ export interface ReceiveLetterResult {
 }
 
 export interface OpenKindnessRequestItem {
+  reaction?: ReactionSummary;
   publicId: string;
   category: string;
   promptNote: string | null;
@@ -127,6 +142,8 @@ export interface RequestKindnessResponse {
 }
 
 export interface PerspectiveQuestionSummary {
+  reaction?: ReactionSummary;
+  poll?: PollResult | null;
   publicId: string;
   title: string;
   context: string | null;
@@ -152,6 +169,7 @@ export interface PerspectiveAnswerItem {
 }
 
 export interface PerspectiveQuestionDetail {
+  poll?: PollResult | null;
   publicId: string;
   title: string;
   context: string | null;

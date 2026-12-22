@@ -32,6 +32,7 @@ import { PushService } from '../../core/services/push.service';
 import { ToastService } from '../../core/services/toast.service';
 import { CountryPickerComponent } from '../../shared/components/country-picker.component';
 import { SheetComponent } from '../../shared/components/sheet.component';
+import { QuestionFormat, QuestionFormatComponent } from './question-format.component';
 
 const PROMPTS = [
   'You are allowed to rest before you’re finished…',
@@ -50,7 +51,7 @@ const KIND_ICONS: Readonly<Record<ComposeKind, LucideIconInput>> = {
 @Component({
   selector: 'kd-compose-sheet',
   standalone: true,
-  imports: [FormsModule, CountryPickerComponent, SheetComponent, LucideDynamicIcon, LucideFeather, LucidePin],
+  imports: [QuestionFormatComponent, FormsModule, CountryPickerComponent, SheetComponent, LucideDynamicIcon, LucideFeather, LucidePin],
   template: `
     <kd-sheet [open]="room.composeOpen()" label="Say something kind" (closed)="room.closeCompose()">
       <div class="wall-box cs">
@@ -105,6 +106,10 @@ const KIND_ICONS: Readonly<Record<ComposeKind, LucideIconInput>> = {
           </div>
         }
 
+        @if (kind()==='question') {
+          <p class="wall-box__label">How can people answer?</p>
+          <kd-question-format [value]="answerFormat" />
+        }
         @if (needsCountry()) {
           <p class="wall-box__label">Where are you writing from? <small>(strangers see only the country)</small></p>
           <kd-country-picker
@@ -145,6 +150,7 @@ export class ComposeSheetComponent {
   readonly topicManual = signal(false);
   readonly sending = signal(false);
   /** Letters and questions carry the writer's country, so it is asked (once, then remembered). */
+  readonly answerFormat = new QuestionFormat();
   readonly origin = signal('');
   readonly originMissing = signal(false);
   readonly error = signal<string | null>(null);
@@ -295,7 +301,7 @@ export class ComposeSheetComponent {
   async send(): Promise<void> {
     const kind = this.kind();
     const text = this.text().trim();
-    const problem = validateCompose(kind, text, this.picked());
+    const problem = validateCompose(kind, text, this.picked()) ?? (kind==='question'?this.answerFormat.validate():null);
     if (problem) {
       this.error.set(problem);
       return;
@@ -391,7 +397,7 @@ export class ComposeSheetComponent {
       case 'question': {
         const { title, context } = splitQuestion(text);
         const category = this.picked() ?? guessTopic(text);
-        const created = await this.api.createQuestion({ title, context, category, countryPreference: 'ANY', originCountry: origin });
+        const created = await this.api.createQuestion({ title, context, category, options:this.answerFormat.options, multiple:this.answerFormat.multiple, countryPreference: 'ANY', originCountry: origin });
         if (created.heldForReview) {
           this.toast.show({ tone: 'warning', title: 'Held for a gentle check', message: 'It’ll be visible once a moderator has read it.' });
           return;
@@ -405,6 +411,7 @@ export class ComposeSheetComponent {
               category: created.category,
               countryPreference: 'ANY',
               originCountry: origin ?? null,
+              poll:created.poll,
               answerCount: 0,
               isOwn: true,
               savedPublicId: null,
@@ -427,6 +434,7 @@ export class ComposeSheetComponent {
   }
 
   private reset(): void {
+    this.answerFormat.reset();
     this.text.set('');
     this.kind.set('note');
     this.manual.set(false);

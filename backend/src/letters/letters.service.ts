@@ -16,6 +16,7 @@ import {
   ReportTargetType,
   SavedItemType,
 } from '@prisma/client';
+import { reactionsFor } from '../perspectives/reactions.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ModerationService } from '../moderation/moderation.service.js';
 import { BlocksService } from '../blocks/blocks.service.js';
@@ -97,7 +98,9 @@ export class LettersService {
       }
     }
 
+    const reactions=await reactionsFor(this.prisma,'letter',letters,session?.anonymousUserId);
     return letters.map((letter) => ({
+      reaction:reactions.get(letter.publicId),
       publicId: letter.publicId,
       title: letter.title,
       excerpt: letter.content.slice(0, 260),

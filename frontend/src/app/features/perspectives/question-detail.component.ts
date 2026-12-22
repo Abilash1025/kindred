@@ -1,4 +1,5 @@
 import { Component, ElementRef, OnInit, inject, signal } from '@angular/core';
+import { PollComponent } from '../../shared/components/poll.component';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
@@ -28,6 +29,7 @@ import { RelativeTimePipe } from '../../shared/pipes/relative-time.pipe';
   standalone: true,
   imports: [
     FormsModule,
+    PollComponent,
     RouterLink,
     RelativeTimePipe,
     ReportBlockModalComponent,
@@ -95,6 +97,7 @@ import { RelativeTimePipe } from '../../shared/pipes/relative-time.pipe';
           </div>
 
           <h1 class="h2 fw-bold mb-3">{{ q.title }}</h1>
+          @if (q.poll) { <kd-poll [publicId]="q.publicId" [poll]="q.poll" /> }
           @if (q.context) {
             <p class="knd-muted mb-0" style="white-space: pre-line;">{{ q.context }}</p>
           }

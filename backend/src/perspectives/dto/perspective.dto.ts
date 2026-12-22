@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { PerspectiveCategory } from '@prisma/client';
-import { IsEnum, IsIn, IsOptional, IsString, Length, MaxLength } from 'class-validator';
+import { IsArray, ArrayMinSize, ArrayMaxSize, IsBoolean, IsEnum, IsIn, IsOptional, IsString, Length, MaxLength } from 'class-validator';
 import { VALID_COUNTRY_CODES } from '../../common/constants/countries.js';
 import { PageQueryDto } from '../../common/dto/page-query.dto.js';
 
@@ -27,6 +27,18 @@ export class ListQuestionsQueryDto extends PageQueryDto {
 }
 
 export class CreateQuestionDto {
+  @IsOptional()
+  @IsArray()
+  @ArrayMinSize(2)
+  @ArrayMaxSize(6)
+  @IsString({ each:true })
+  @Length(1,80,{ each:true })
+  options?: string[];
+
+  @IsOptional()
+  @IsBoolean()
+  multiple?: boolean;
+
   @ApiProperty({ maxLength: 180 })
   @IsString()
   @Length(8, 180)

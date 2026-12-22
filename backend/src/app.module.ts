@@ -4,6 +4,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { createObserveModule } from '@nestjs/observe';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AnonymousSessionModule } from './anonymous-session/anonymous-session.module.js';
+import { WallController } from './perspectives/wall.controller.js';
 import { AppController } from './app.controller.js';
 import { BlocksModule } from './blocks/blocks.module.js';
 import { ConversationsModule } from './conversations/conversations.module.js';
@@ -46,7 +47,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     PerspectivesModule,
     ConversationsModule,
   ],
-  controllers: [AppController],
+  controllers: [AppController, WallController],
   providers: [
     {
       provide: APP_GUARD,

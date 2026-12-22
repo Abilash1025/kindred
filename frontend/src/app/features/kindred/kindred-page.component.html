@@ -1,10 +1,12 @@
 <main id="top" class="kd-home" [class.is-away]="phoneAway()" [attr.aria-hidden]="phoneAway() ? 'true' : null">
   <div>
-    <kd-meridian-hero [words]="pileWords" (openRoom)="openById($event)" (openWall)="browseWall()" />
+    <kd-travel-hero
+      [covered]="mailroomOpen() || sheetOpen() || room.composeOpen() || room.seeOpen() || !!room.requestOpen() || wallFeed.windowOpen()"
+      (openRoom)="openById($event)" (openWall)="browseWall()" (surprise)="wallFeed.surprise()" />
   </div>
 
   <!-- the wall · filters above a heap of falling real cards; See more makes the heap taller -->
-  <kd-wall-section [words]="pileWords" />
+  <kd-wall-section #wallFeed [detailOpen]="sheetOpen()" [words]="pileWords" />
 
   <!-- a letter's journey, told as you scroll -->
   <kd-letter-journey />
@@ -34,9 +36,8 @@
 <kd-request-sheet />
 
 <ng-template #roomBody>
-  <div class="mm" [attr.data-tone]="here().tone">
+  <div class="mm" [attr.data-room]="hereId()" [attr.data-tone]="here().tone">
     <header class="mm__head">
-      <span class="mm__mark" aria-hidden="true"><svg [lucideIcon]="here().icon" class="kd-ic" [size]="22"></svg></span>
       <div class="mm__titles">
         <h2 class="mm__title">{{ title() }}</h2>
         <p class="mm__sub">{{ subtitle() }}</p>
@@ -44,8 +45,19 @@
       @if (hereId() === 'letters') {
         <div class="mm__switch" role="group" aria-label="Letters views">
           @for (view of letterViews; track view.id) {
-            <button type="button" [attr.aria-pressed]="room.sub() === view.id" (click)="pickView(view.id)">{{ view.label }}</button>
+            <button type="button" [attr.aria-pressed]="room.sub() === view.id && !receiving()" (click)="receiving.set(false);pickView(view.id)">{{ view.label }}</button>
           }
+          <button type="button" [attr.aria-pressed]="room.sub()==='read' && receiving()" (click)="receiving.set(true);pickView('read')">Receive</button>
+        </div>
+      } @else if (hereId()==='kindness' && phoneShell()) {
+        <div class="mm__switch" role="group" aria-label="Kindness views">
+          <button type="button" [attr.aria-pressed]="room.sub()==='ask'" (click)="pickView('ask')">Ask</button>
+          <button type="button" [attr.aria-pressed]="room.sub()==='give'" (click)="pickView('give')">Give</button>
+        </div>
+      } @else if (hereId()==='world') {
+        <div class="mm__switch" role="group" aria-label="World views">
+          <button type="button" [attr.aria-pressed]="!worldBrowse()" (click)="worldBrowse.set(false)">Ask</button>
+          <button type="button" [attr.aria-pressed]="worldBrowse()" (click)="worldBrowse.set(true)">Explore</button>
         </div>
       }
     </header>
@@ -56,7 +68,7 @@
         @if (visitedTabs().has('letters')) {
           <div class="room-sub" [hidden]="room.sub() !== 'read'">
             @if (visitedSubs().has('read')) {
-              <kd-letters-read />
+              <kd-letters-read [receiveView]="receiving()" />
             }
           </div>
           <div class="room-sub" [hidden]="room.sub() !== 'write'">
@@ -67,11 +79,11 @@
           <!-- kindness: asking and giving side by side, so everything is in view at once -->
           <div class="room-sub kn" [hidden]="!kindnessOpen()">
             @if (kindnessSeen()) {
-              <section class="kn__col kn__col--ask" aria-label="Ask for kindness">
+              <section class="kn__col kn__col--ask" [hidden]="phoneShell() && room.sub()!=='ask'" aria-label="Ask for kindness">
                 <p class="kn__tag"><svg lucideHandHeart class="kd-ic" [size]="16"></svg> Ask for kindness</p>
                 <kd-kindness-ask />
               </section>
-              <section class="kn__col kn__col--give" aria-label="Give kindness">
+              <section class="kn__col kn__col--give" [hidden]="phoneShell() && room.sub()!=='give'" aria-label="Give kindness">
                 <p class="kn__tag"><svg lucideHeartHandshake class="kd-ic" [size]="16"></svg> Give kindness</p>
                 <kd-kindness-give />
               </section>
@@ -83,7 +95,7 @@
       <!-- ask the world -->
       <div class="room-panel" role="region" id="panel-world" aria-label="Ask the world" [hidden]="room.tab() !== 'world'">
         @if (visitedTabs().has('world')) {
-          <kd-world-panel [focusAsk]="room.focusAsk()" />
+          <kd-world-panel [browse]="worldBrowse()" [focusAsk]="room.focusAsk()" />
         }
       </div>
 

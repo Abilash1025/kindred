@@ -2,6 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import type {
+  PollResult,
   BlockEntry,
   ConversationDetail,
   ConversationMessageItem,
@@ -153,7 +154,17 @@ export class KindredApiService {
     return firstValueFrom(this.http.get<CountryCount[]>('/api/perspectives/countries'));
   }
 
+  vote(publicId: string, choices: number[]) {
+    return firstValueFrom(this.http.post<PollResult>('/api/wall/vote/' + publicId, {choices}));
+  }
+
+  react(kind:string, target:string, emotion:string) {
+    return firstValueFrom(this.http.post<{emotion:string|null}>('/api/wall/reaction', {kind,target,emotion}));
+  }
+
   createQuestion(payload: {
+    options?: string[];
+    multiple?: boolean;
     title: string;
     context?: string;
     category: string;
@@ -166,6 +177,7 @@ export class KindredApiService {
         title: string;
         category: string;
         heldForReview: boolean;
+        poll?: PollResult | null;
         createdAt: string;
       }>('/api/perspectives/questions', payload),
     );

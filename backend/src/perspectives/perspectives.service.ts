@@ -11,6 +11,8 @@ import {
   ReportTargetType,
   SavedItemType,
 } from '@prisma/client';
+import { pollResult } from './poll.js';
+import { reactionsFor } from './reactions.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ModerationService } from '../moderation/moderation.service.js';
 import { BlocksService } from '../blocks/blocks.service.js';
@@ -67,6 +69,8 @@ export class PerspectivesService {
         countryPreference: true,
         originCountry: true,
         createdAt: true,
+        poll:true,
+        votes:{select:{userId:true,choices:true}},
         _count: {
           select: {
             answers: {
@@ -97,7 +101,10 @@ export class PerspectivesService {
       }
     }
 
+    const reactions=await reactionsFor(this.prisma,'question',questions,session?.anonymousUserId);
     return questions.map((q) => ({
+      reaction:reactions.get(q.publicId),
+      poll:pollResult(q.poll,q.votes,session?.anonymousUserId??null),
       publicId: q.publicId,
       title: q.title,
       context: q.context,
@@ -135,6 +142,17 @@ export class PerspectivesService {
   }
 
   async createQuestion(session: ActiveAnonymousSession, dto: CreateQuestionDto) {
+    if (dto.multiple && !dto.options) throw new BadRequestException('Add poll choices.');
+    const options = dto.options?.map(option=>{
+      const result=this.moderationService.assessText(option.trim(),{rejectOnPii:true});
+      if(!result.sanitizedText.trim() || result.moderationStatus!==ModerationStatus.APPROVED){
+        throw new BadRequestException('Please revise your poll choices.');
+      }
+      return result.sanitizedText.trim();
+    });
+    if(options && new Set(options.map(s=>s.toLowerCase())).size!==options.length){
+      throw new BadRequestException('Choose distinct poll options.');
+    }
     const titleAssessment = this.moderationService.assessText(dto.title, { rejectOnPii: true });
     if (titleAssessment.moderationStatus === ModerationStatus.REJECTED) {
       throw new BadRequestException(
@@ -172,6 +190,7 @@ export class PerspectivesService {
       data: {
         authorId: session.anonymousUserId,
         title: titleAssessment.sanitizedText.slice(0, 180),
+        poll:options?{options,multiple:dto.multiple===true}:undefined,
         context: sanitizedContext,
         category: dto.category,
         countryPreference: dto.countryPreference || 'ANY',
@@ -200,6 +219,7 @@ export class PerspectivesService {
     return {
       publicId: created.publicId,
       title: created.title,
+      poll:options?{options,multiple:dto.multiple===true,voters:0,counts:options.map(()=>0),selected:[]}:null,
       category: created.category,
       heldForReview: created.moderationStatus !== ModerationStatus.APPROVED,
       createdAt: created.createdAt.toISOString(),
@@ -209,6 +229,7 @@ export class PerspectivesService {
   async getQuestionDetail(session: ActiveAnonymousSession | null, publicId: string) {
     const question = await this.prisma.perspectiveQuestion.findUnique({
       where: { publicId },
+      include:{votes:{select:{userId:true,choices:true}}},
     });
 
     if (!question || question.deletedAt) {
@@ -268,6 +289,7 @@ export class PerspectivesService {
       publicId: question.publicId,
       title: question.title,
       context: question.context,
+      poll:pollResult(question.poll,question.votes,userId),
       category: question.category,
       countryPreference: question.countryPreference,
       originCountry: question.originCountry,

@@ -15,6 +15,7 @@ import {
   QueueStatus,
   ReportTargetType,
 } from '@prisma/client';
+import { reactionsFor } from '../perspectives/reactions.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ModerationService } from '../moderation/moderation.service.js';
 import { BlocksService } from '../blocks/blocks.service.js';
@@ -67,7 +68,7 @@ export class KindnessService {
           ...(excludeArr.length > 0 ? { requesterId: { notIn: excludeArr } } : {}),
         },
         orderBy: { createdAt: 'asc' },
-        take: 12,
+        take: 50,
         select: {
           publicId: true,
           category: true,
@@ -88,11 +89,13 @@ export class KindnessService {
       }),
     ]);
 
+    const reactions=await reactionsFor(this.prisma,'request',openRequests,session?.anonymousUserId);
     return {
       dailyPrompt: this.getDailyWritingPrompt(),
       openRequestsCount: openRequests.length,
       queuedMessagesCount,
       openRequests: openRequests.map((req) => ({
+        reaction:reactions.get(req.publicId),
         publicId: req.publicId,
         category: req.category,
         promptNote: req.promptNote,

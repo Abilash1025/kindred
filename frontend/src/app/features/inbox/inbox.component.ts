@@ -106,6 +106,7 @@ const APPRECIATION_LABELS: Array<{ type: KindnessAppreciationType; label: string
         </div>
       </div>
 
+      <input type="search" class="room-search" aria-label="Search mailbox" placeholder="Search this section" [value]="search()" (input)="search.set($any($event.target).value)"/>
       <div class="mbx-tabs" role="tablist" aria-label="Mailbox sections">
         @for (tab of tabs(); track tab.id) {
           <button
@@ -147,10 +148,10 @@ const APPRECIATION_LABELS: Array<{ type: KindnessAppreciationType; label: string
             }
           </div>
 
-          @if ((overview()?.notifications?.length ?? 0) === 0) {
+          @if ((results()?.notifications?.length ?? 0) === 0) {
             <div class="knd-card knd-bg-warm p-5 text-center border-0">
               <svg lucideInbox [size]="28" class="mb-2" style="color: var(--knd-plum);"></svg>
-              <h3 class="h5 fw-bold mb-2">Your inbox is quiet</h3>
+              <h3 class="h5 fw-bold mb-2">{{ search().trim() ? 'No matching alerts' : 'Your inbox is quiet' }}</h3>
               <p class="small knd-muted mb-3">
                 Write a letter, ask a question, or ask for kindness—replies and matches arrive here.
               </p>
@@ -158,7 +159,7 @@ const APPRECIATION_LABELS: Array<{ type: KindnessAppreciationType; label: string
             </div>
           } @else {
             <div class="d-flex flex-column gap-2">
-              @for (n of overview()!.notifications; track n.publicId) {
+              @for (n of results()!.notifications; track n.publicId) {
                 <div
                   class="knd-card p-3 p-md-4 d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3"
                   [class.knd-bg-warm]="!n.isRead"
@@ -202,14 +203,14 @@ const APPRECIATION_LABELS: Array<{ type: KindnessAppreciationType; label: string
           <div class="row g-4">
             <div class="col-lg-6">
               <h2 class="h5 fw-bold mb-3">Received letters</h2>
-              @if ((overview()?.receivedLetters?.length ?? 0) === 0) {
+              @if ((results()?.receivedLetters?.length ?? 0) === 0) {
                 <div class="knd-card knd-bg-warm p-4 text-center border-0">
-                  <p class="small knd-muted mb-2">No delivered stranger letters yet.</p>
+                  <p class="small knd-muted mb-2">{{ search().trim() ? 'No matching received letters.' : 'No delivered stranger letters yet.' }}</p>
                   <a routerLink="/letters" class="btn btn-sm knd-btn-plum">Open a waiting letter</a>
                 </div>
               } @else {
                 <div class="d-flex flex-column gap-3">
-                  @for (rl of overview()!.receivedLetters; track rl.deliveryPublicId) {
+                  @for (rl of results()!.receivedLetters; track rl.deliveryPublicId) {
                     <div class="knd-letter-sheet p-4">
                       <div class="d-flex justify-content-between align-items-center mb-2">
                         <span class="knd-badge-plum">{{ meta.letterCategoryLabel(rl.category) }}</span>
@@ -231,14 +232,14 @@ const APPRECIATION_LABELS: Array<{ type: KindnessAppreciationType; label: string
 
             <div class="col-lg-6">
               <h2 class="h5 fw-bold mb-3">Letters you wrote</h2>
-              @if ((overview()?.sentLetters?.length ?? 0) === 0) {
+              @if ((results()?.sentLetters?.length ?? 0) === 0) {
                 <div class="knd-card knd-bg-warm p-4 text-center border-0">
                   <p class="small knd-muted mb-2">You haven’t written a letter from this session yet.</p>
                   <a routerLink="/letters/write" class="btn btn-sm knd-btn-cta">Write a letter</a>
                 </div>
               } @else {
                 <div class="d-flex flex-column gap-3">
-                  @for (sl of overview()!.sentLetters; track sl.publicId) {
+                  @for (sl of results()!.sentLetters; track sl.publicId) {
                     <div class="knd-card p-4">
                       <div class="d-flex justify-content-between align-items-center mb-2">
                         <span class="knd-badge-teal">{{ sl.status.replaceAll('_', ' ') }}</span>
@@ -266,14 +267,14 @@ const APPRECIATION_LABELS: Array<{ type: KindnessAppreciationType; label: string
           <div class="row g-4">
             <div class="col-lg-7">
               <h2 class="h5 fw-bold mb-3">Kindness received</h2>
-              @if ((overview()?.receivedKindness?.length ?? 0) === 0) {
+              @if ((results()?.receivedKindness?.length ?? 0) === 0) {
                 <div class="knd-card knd-bg-warm p-4 text-center border-0">
                   <p class="small knd-muted mb-2">No kindness notes received yet.</p>
                   <a routerLink="/kindness/request" class="btn btn-sm knd-btn-plum">Request a little kindness</a>
                 </div>
               } @else {
                 <div class="d-flex flex-column gap-3">
-                  @for (rk of overview()!.receivedKindness; track rk.publicId) {
+                  @for (rk of results()!.receivedKindness; track rk.publicId) {
                     <div class="knd-letter-sheet p-4">
                       <div class="d-flex justify-content-between align-items-center mb-2">
                         <span class="knd-badge-orange">{{ meta.kindnessCategoryLabel(rk.category) }}</span>
@@ -325,7 +326,7 @@ const APPRECIATION_LABELS: Array<{ type: KindnessAppreciationType; label: string
             <div class="col-lg-5">
               <h2 class="h5 fw-bold mb-3">Kindness you sent &amp; open requests</h2>
               <div class="d-flex flex-column gap-3">
-                @for (sk of overview()?.sentKindness ?? []; track sk.publicId) {
+                @for (sk of results()?.sentKindness ?? []; track sk.publicId) {
                   <div class="knd-card p-3">
                     <div class="d-flex justify-content-between align-items-center mb-1">
                       <span class="knd-badge-plum">{{ sk.status }}</span>
@@ -340,7 +341,7 @@ const APPRECIATION_LABELS: Array<{ type: KindnessAppreciationType; label: string
                   </div>
                 }
 
-                @for (req of overview()?.kindnessRequests ?? []; track req.publicId) {
+                @for (req of results()?.kindnessRequests ?? []; track req.publicId) {
                   <div class="knd-card knd-bg-warm p-3 border-0">
                     <div class="d-flex justify-content-between align-items-center mb-1">
                       <span class="knd-badge-teal">Request · {{ req.status }}</span>
@@ -364,7 +365,7 @@ const APPRECIATION_LABELS: Array<{ type: KindnessAppreciationType; label: string
           <div class="row g-4">
             <div class="col-lg-4">
               <h2 class="h5 fw-bold mb-3">Conversations</h2>
-              @if (conversations().length === 0) {
+              @if (matchingChats().length === 0) {
                 <div class="knd-card knd-bg-warm p-4 text-center border-0">
                   <p class="small knd-muted mb-0">
                     Nothing here yet. Replies to your letters and questions arrive in the other tabs.
@@ -372,7 +373,7 @@ const APPRECIATION_LABELS: Array<{ type: KindnessAppreciationType; label: string
                 </div>
               } @else {
                 <div class="d-flex flex-column gap-2">
-                  @for (c of conversations(); track c.publicId) {
+                  @for (c of matchingChats(); track c.publicId) {
                     <button
                       type="button"
                       class="btn text-start p-3 rounded-3 border bg-white"
@@ -548,6 +549,25 @@ export class InboxComponent implements OnInit, OnDestroy {
   readonly activeTab = signal<InboxTab>('ALERTS');
   readonly loading = signal(true);
   readonly overview = signal<InboxOverview | null>(null);
+  readonly search=signal('');
+  private readonly term=computed(()=>this.search().trim().toLocaleLowerCase());
+  readonly results=computed(()=>{
+    const o=this.overview();
+    const q=this.term();
+    if(!q || !o) return o;
+    const matches=(...fields:unknown[])=>fields.join(' ').toLocaleLowerCase().includes(q);
+    return {...o,
+      notifications:o.notifications.filter(n=>matches(n.title,n.body)),
+      receivedLetters:o.receivedLetters.filter(l=>matches(l.title,l.excerpt,this.meta.letterCategoryLabel(l.category))),
+      sentLetters:o.sentLetters.filter(l=>matches(l.title,l.visibility,l.status)),
+      receivedKindness:o.receivedKindness.filter(k=>matches(k.content,this.meta.kindnessCategoryLabel(k.category))),
+      sentKindness:o.sentKindness.filter(k=>matches(k.excerpt,k.status)),
+      kindnessRequests:o.kindnessRequests.filter(r=>matches(r.promptNote,this.meta.kindnessCategoryLabel(r.category)))
+    };
+  });
+  readonly matchingChats=computed(()=>this.conversations().filter(c=>
+    [c.sourceTitle,c.latestMessage?.excerpt].join(' ').toLocaleLowerCase().includes(this.term())
+  ));
   readonly conversations = signal<ConversationSummary[]>([]);
 
   /** The four sections, with how many things wait in each (unread only for alerts). */

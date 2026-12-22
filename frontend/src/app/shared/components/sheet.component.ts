@@ -93,6 +93,7 @@ export class SheetComponent implements OnDestroy {
     if (!this.open()) return;
     // An envelope surprise sits above the sheet; Esc / Tab belong to it until it closes.
     if (this.envelopes.current()) return;
+    if (event.key === 'Escape' && this.panel().nativeElement.querySelector(':popover-open')) return;
     if (event.key === 'Escape') {
       event.preventDefault();
       this.requestClose();

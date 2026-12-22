@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, linkedSignal, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import {
@@ -16,9 +16,20 @@ import { letterItem } from '../../core/kindred/wall';
 import { extractErrorMessage } from '../../core/interceptors/kindred-api.interceptor';
 import { KindredApiService } from '../../core/services/kindred-api.service';
 import { MetadataService } from '../../core/services/metadata.service';
+import { SessionService } from '../../core/services/session.service';
 import { PushService } from '../../core/services/push.service';
 import { ToastService } from '../../core/services/toast.service';
 import { CountryPickerComponent } from '../../shared/components/country-picker.component';
+
+interface LetterDraft {
+  title:string;
+  content:string;
+  category:string|null;
+  visibility:'PUBLIC'|'PRIVATE';
+  countryPreference:string;
+  originCountry:string;
+  allowReplies:boolean;
+}
 
 const SPARKS = [
   'Today I noticed something small that helped…',
@@ -34,7 +45,15 @@ const SPARKS = [
   template: `
     <div class="kd-compose">
       <div>
-        <div class="kd-paper">
+        <div class="paper-tools">
+          <button type="button" (click)="preview.set(!preview())" [attr.aria-pressed]="preview()">{{ preview() ? 'Edit letter' : 'Preview' }}</button>
+          <button type="button" (click)="saveDraft()" [disabled]="!(content().trim() || title().trim())">Save draft</button>
+          @if (draft()) {
+            <button type="button" (click)="restoreDraft()">Restore draft</button>
+            <button type="button" (click)="discardDraft()">Delete draft</button>
+          }
+        </div>
+        <div class="kd-paper" [class.paper-preview]="preview()">
           <div class="kd-paper__stamp">
             @if (category(); as c) {
               <span class="kd-paper__stamped kd-tone-{{ stampTone(c) }}">
@@ -46,6 +65,10 @@ const SPARKS = [
             }
           </div>
           <p class="kd-paper__greet">Dear stranger,</p>
+          @if(preview()){
+            <h3>{{ title() || 'Untitled letter' }}</h3>
+            <p class="paper-message">{{ content() || 'Your words will appear here.' }}</p>
+          } @else {
           <input
             class="kd-paper__subject"
             type="text"
@@ -64,9 +87,11 @@ const SPARKS = [
             [ngModel]="content()"
             (ngModelChange)="content.set($event); error.set(null)"
           ></textarea>
+          }
           <p class="kd-paper__sign">— someone, somewhere</p>
         </div>
-        <div class="kd-sparks">
+        <p class="draft-help">Drafts stay in this tab until you close it. Saving replaces the previous draft.</p>
+        <div class="kd-sparks" [hidden]="preview()">
           <span class="kd-sparks__label"><svg lucideLightbulb class="kd-ic" [size]="16"></svg> Need a spark?</span>
           @for (s of sparks; track s) {
             <button type="button" class="kd-spark" (click)="useSpark(s)">{{ s }}</button>
@@ -144,6 +169,60 @@ const SPARKS = [
 })
 export class LetterComposerComponent implements OnInit {
   private readonly api = inject(KindredApiService);
+  private readonly session = inject(SessionService);
+  readonly preview = signal(false);
+
+  private readonly draftKey = computed(()=>{
+    const id=this.session.session()?.sessionPublicId;
+    return id ? 'kindout:letter-draft:'+id : null;
+  });
+  readonly draft = linkedSignal(()=>{
+    const key=this.draftKey();
+    if (!key) return null;
+    try {
+      const raw=sessionStorage.getItem(key);
+      return raw ? JSON.parse(raw) as LetterDraft : null;
+    } catch {return null;}
+  });
+
+  saveDraft(): void {
+    const key=this.draftKey();
+    const value: LetterDraft = {
+      title:this.title(), content:this.content(), category:this.category(),
+      visibility:this.visibility(), countryPreference:this.countryPreference(),
+      originCountry:this.originCountry(), allowReplies:this.allowReplies()
+    };
+    try {
+      if(!key) throw new Error();
+      sessionStorage.setItem(key,JSON.stringify(value));
+      this.draft.set(value);
+      this.toast.show({tone:'success',title:'Draft saved in this tab'});
+    } catch {
+      this.toast.show({tone:'warning',title:'Could not save a draft in this tab'});
+    }
+  }
+
+  restoreDraft():void {
+    const draft=this.draft();
+    if(!draft) return;
+    if((this.content() || this.title()) && !window.confirm('Replace the current letter with your saved draft?')) return;
+    this.title.set(draft.title);
+    this.content.set(draft.content);
+    this.category.set(draft.category);
+    this.visibility.set(draft.visibility);
+    this.countryPreference.set(draft.countryPreference);
+    this.setOrigin(draft.originCountry);
+    this.allowReplies.set(draft.allowReplies);
+    this.preview.set(false);
+  }
+
+  discardDraft():void {
+    const key=this.draftKey();
+    if(key) {
+      try { sessionStorage.removeItem(key);this.draft.set(null); }
+      catch { this.toast.show({tone:'warning',title:'Could not delete your draft'}); }
+    }
+  }
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
   private readonly push = inject(PushService);
@@ -204,6 +283,9 @@ export class LetterComposerComponent implements OnInit {
         allowReplies: this.allowReplies(),
       });
       this.push.offerAfterInteraction();
+      const draft=this.draft();
+      if(draft && draft.title.trim()===title && draft.content.trim()===content) this.discardDraft();
+      this.preview.set(false);
       this.reset();
 
       if (created.heldForReview) {

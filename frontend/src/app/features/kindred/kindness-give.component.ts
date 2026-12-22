@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, computed, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
   LucideDynamicIcon,
@@ -42,8 +42,14 @@ import { RelativeTimePipe } from '../../shared/pipes/relative-time.pipe';
         }
       </div>
     } @else if (requests().length > 0) {
+      <select class="room-search" aria-label="Filter kindness requests" [value]="categoryFilter()" (change)="categoryFilter.set($any($event.target).value)">
+        <option value="">All kinds of support</option>
+        @for (code of categories(); track code) {
+          <option [value]="code">{{ meta.kindnessCategoryLabel(code) }}</option>
+        }
+      </select>
       <div class="kd-give__cards">
-        @for (req of requests(); track req.publicId; let i = $index) {
+        @for (req of visibleRequests(); track req.publicId; let i = $index) {
           <div class="kd-req kd-tone-{{ (i % 4) + 1 }}" [class.is-flipped]="writingFor() === req.publicId">
             <div class="kd-req__inner">
               <div class="kd-req__face kd-req__front" [attr.aria-hidden]="writingFor() === req.publicId">
@@ -99,6 +105,10 @@ export class KindnessGiveComponent implements OnInit {
   readonly limits = LIMITS;
   readonly summary = signal<KindnessSummary | null>(null);
   readonly requests = signal<OpenKindnessRequestItem[]>([]);
+  readonly categoryFilter=signal('');
+  readonly categories=computed(()=>Array.from(new Set(this.requests().map(r=>r.category))));
+  readonly visibleRequests=computed(()=>this.categories().includes(this.categoryFilter()) ?
+    this.requests().filter(req=>req.category===this.categoryFilter()) : this.requests());
   readonly loading = signal(true);
   readonly writingFor = signal<string | null>(null);
   readonly text = signal('');
