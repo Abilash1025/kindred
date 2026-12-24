@@ -1356,8 +1356,32 @@ body {
     transform: none;
   }
 
-  .kd-rail,
   .kd-brand__tag { display: none; }
+
+  .kd-rail {
+    position: fixed;
+    top: 64px;
+    right: 0;
+    left: 0;
+    z-index: 49;
+    display: flex;
+    justify-content: flex-start;
+    gap: 4px;
+    margin: 0;
+    padding: 6px 12px 8px;
+    border-radius: 0;
+    background: #fff;
+    box-shadow: 0 8px 16px rgba(122, 31, 61, 0.08);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .kd-rail::-webkit-scrollbar { display: none; }
+
+  .kd-rail button {
+    flex: 1 0 auto;
+    padding: 8px 12px;
+  }
 
   .kd-brand__name {
     font-size: 24px;

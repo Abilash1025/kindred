@@ -4675,15 +4675,6 @@ kd-letter-journey {
   }
 }
 
-.foot__demo {
-  margin: 10px 0 0;
-  text-align: center;
-  font-family: var(--font-mono);
-  font-size: 11.5px;
-  letter-spacing: 0.04em;
-  color: var(--ink-soft);
-}
-
 /* --------- phones and small tablets: every window is a full-screen modal --------- */
 .kd-sheet__panel:focus {
   outline: none;

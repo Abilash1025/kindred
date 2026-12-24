@@ -20,6 +20,62 @@
   />
 </head>
 <body>
-  <app-root></app-root>
+  <app-root>
+    <!-- Shown until Angular boots, so the footer does not flash before the page. -->
+    <style>
+      .kd-boot-pre {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 10px;
+        background: #fff;
+        color: #1f2a44;
+        font-family: Georgia, serif;
+      }
+      .kd-boot-pre__mark {
+        position: relative;
+        display: grid;
+        place-items: center;
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: #7a1f3d;
+        color: #fff;
+      }
+      .kd-boot-pre__mark::before {
+        content: "";
+        position: absolute;
+        inset: -5px;
+        border-radius: 50%;
+        border: 1.5px solid #f2c9d4;
+        border-top-color: #7a1f3d;
+        animation: kd-boot-pre-spin 0.8s linear infinite;
+      }
+      .kd-boot-pre__name {
+        font-size: 20px;
+        font-weight: 560;
+        letter-spacing: -0.03em;
+      }
+      @keyframes kd-boot-pre-spin {
+        to { transform: rotate(360deg); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .kd-boot-pre__mark::before {
+          animation: none;
+          border-top-color: #f2c9d4;
+        }
+      }
+    </style>
+    <div class="kd-boot-pre" role="status" aria-label="Loading Kindout">
+      <span class="kd-boot-pre__mark" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path d="M12 20S4 15 4 9a4 4 0 018-1 4 4 0 018 1c0 6-8 11-8 11z" />
+        </svg>
+      </span>
+      <span class="kd-boot-pre__name">kindout</span>
+    </div>
+  </app-root>
 </body>
 </html>

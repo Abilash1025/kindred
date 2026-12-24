@@ -1,1 +1,62 @@
-/* App shell has no loading screen. */
+.kd-boot {
+  position: fixed;
+  inset: 0;
+  z-index: 400;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 10px;
+  background: #fff;
+  color: #1f2a44;
+}
+
+.kd-boot__mark {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #7a1f3d;
+  color: #fff;
+}
+
+.kd-boot__mark::before {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border-radius: 50%;
+  border: 1.5px solid #f2c9d4;
+  border-top-color: #7a1f3d;
+  animation: kd-boot-spin 0.8s linear infinite;
+}
+
+.kd-boot__mark svg {
+  width: 16px;
+  height: 16px;
+}
+
+.kd-boot__name {
+  font-family: Fraunces, Georgia, serif;
+  font-size: 20px;
+  font-weight: 560;
+  letter-spacing: -0.03em;
+}
+
+.kd-shell.is-booting {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+@keyframes kd-boot-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kd-boot__mark::before {
+    animation: none;
+    border-top-color: #f2c9d4;
+  }
+}

@@ -65,7 +65,7 @@ interface View {
   standalone: true,
   imports: [LucideHeart, LucidePenLine, LucideSend],
   template: `
-    <section class="journey" #section aria-labelledby="journey-title">
+    <section class="journey" id="journey" #section aria-labelledby="journey-title">
       <div class="journey__track" #track>
         <div class="journey__stage">
           <header class="jr-head">

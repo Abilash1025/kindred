@@ -274,7 +274,7 @@ h1 em {
     max-width: 520px;
     width: 91%;
     min-height: 0;
-    padding: 84px 0 24px;
+    padding: 124px 0 24px;
     align-content: start;
   }
   h1 {
@@ -347,7 +347,7 @@ h1 em {
 }
 @media (max-width: 780px) and (max-height: 770px) {
   .travel {
-    padding-top: 78px;
+    padding-top: 118px;
     gap: 30px;
   }
   .copy {
@@ -360,7 +360,7 @@ h1 em {
 @media (max-width: 450px) and (max-height: 700px) {
   .travel {
     gap: 12px;
-    padding-top: 72px;
+    padding-top: 114px;
   }
   h1 {
     font-size: clamp(26px, 8.4vw, 33px);
